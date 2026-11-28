@@ -69,3 +69,32 @@ function test_command_split_length_output_already_exists()
     assert_same "pages_3.pdf" "$(printf '%s\n' * | tr '\n' ' ' | sed 's/ $//')"
     assert_same "foobar" "$(cat pages_3.pdf)"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_split_length_more_than_nine_documents()
+{
+    local exit_code=0
+    local output
+
+    # 12 pages in documents of 5 and of 1 pages (qpdf names the files with page ranges and leading zeros)
+    local -r input_file="${ROOT_DIR}/tests/_data/pages-12.pdf"
+    mkdir "${TEST_DIR}/out"
+    cd "${TEST_DIR}/out" || exit 1
+
+    output="$(command_split_length "${input_file}" 5 "d_")" || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_same "d_1.pdf d_2.pdf d_3.pdf" "$(printf '%s\n' * | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
+    assert_same "5" "$(_pdf_get_num_pages d_1.pdf)"
+    assert_same "5" "$(_pdf_get_num_pages d_2.pdf)"
+    assert_same "2" "$(_pdf_get_num_pages d_3.pdf)"
+    assert_contains "Created d_3.pdf with page 11-12" "${output}"
+    assert_same "1 2 3 4 5" "$(pdftotext d_1.pdf - | tr -d '\f' | tr -s '[:space:]' ' ' | sed 's/ $//')"
+    assert_same "11 12" "$(pdftotext d_3.pdf - | tr -d '\f' | tr -s '[:space:]' ' ' | sed 's/ $//')"
+
+    rm -f ./*.pdf
+    exit_code=0
+    command_split_length "${input_file}" 1 "p_" >/dev/null || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_same "12" "$(find . -type f -name 'p_*.pdf' | wc -l | tr -d ' ')"
+    assert_same "12" "$(pdftotext p_12.pdf - | tr -d '[:space:]')"
+}

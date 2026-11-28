@@ -1,7 +1,7 @@
 function command_split_length()
 {
     if (( $# < 2 )); then
-        cat <<TEXT
+        _usage $# <<TEXT
 Split a PDF into chunks of a fixed number of pages
 
 Usage:
@@ -12,7 +12,7 @@ Examples:
   pdfmt split length input.pdf 2 prefix_
 
 TEXT
-        return 0
+        return $?
     fi
 
 
@@ -45,32 +45,15 @@ TEXT
     done
 
 
-    local -r temp_dir="$(mktemp -d)"
-    FILES_TO_CLEANUP+=("${temp_dir}")
+    _pdf_split_pages "${input_file}" "${output_prefix}" "${num_pages_per_file}" || return $?
 
-
-    # Split
-    for ((i=0; i<num_documents; i++)); do
-        local start=$(( i * num_pages_per_file + 1 ))
-        local end=$(( (i + 1) * num_pages_per_file ))
-
+    for ((i=1; i<=num_documents; i++)); do
+        local start=$(( (i - 1) * num_pages_per_file + 1 ))
+        local end=$(( i * num_pages_per_file ))
         if [[ "${end}" -gt "${num_pages}" ]]; then
             end="${num_pages}"
         fi
 
-        local output_file="${output_prefix}$((i + 1)).pdf"
-        local temp_file="${temp_dir}/$((i + 1)).pdf"
-
-        _log_info "Creating ${output_file} with page ${start}-${end} ..."
-        pdftk "${input_file}" cat "${start}-${end}" output "${temp_file}"
-    done
-
-
-    # Move
-    for ((i=1; i<=num_documents; i++)); do
-        local output_file="${output_prefix}${i}.pdf"
-        local temp_file="${temp_dir}/${i}.pdf"
-
-        mv "${temp_file}" "${output_file}"
+        _log_info "Created ${output_prefix}${i}.pdf with page ${start}-${end}"
     done
 }

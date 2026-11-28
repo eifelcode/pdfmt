@@ -2,8 +2,7 @@
 # Determines and prints the total number of pages of a given PDF file.
 #
 # Usage:
-#   pdf_get_num_pages "test.pdf"
-#   pdf_get_num_pages "test.pdf"
+#   _pdf_get_num_pages "test.pdf"
 #
 # Arguments:
 #   $1: Input file
@@ -11,7 +10,7 @@
 #   - Outputs a message to STDERR if the total number of pages can not be determined
 #   - The number of pages
 # Returns:
-#   0 on success, exits with RC=1 on failure
+#   0 on success, 1 on failure
 #######################################################################################################################
 function _pdf_get_num_pages()
 {
@@ -19,11 +18,139 @@ function _pdf_get_num_pages()
 
     _assert_is_file "${input_file}" "Unable to determine the total number of pages" || return 1
 
-    local -r num_pages=$(pdftk "${input_file}" dump_data | grep NumberOfPages | awk '{print $2}')
+    # qpdf exits with 3 if the PDF has warnings only; the number of pages is printed anyway
+    local num_pages
+    num_pages="$(qpdf --show-npages "${input_file}" 2>/dev/null)" || true
 
-    _assert_is_not_empty "${num_pages}" "Unable to determine the total number of pages" || return $?
+    _assert_is_digit "${num_pages}" "Unable to determine the total number of pages" || return $?
 
     echo "$num_pages"
+}
+
+#######################################################################################################################
+# Creates a new PDF from page ranges of one or more PDF files, in the given order.
+#
+# Usage:
+#   _pdf_assemble "out.pdf" "a.pdf" "1-3,7" "b.pdf" "z-1"
+#   _pdf_assemble --collate "out.pdf" "front.pdf" "1-z" "back.pdf" "z-1"
+#
+# Page ranges are qpdf page ranges: "1-3,7" selects pages, "z" is the last page, "z-1" reverses all pages. A page
+# can be selected several times. With --collate pages of the ranges are interleaved: first page of the first range,
+# first page of the second range, second page of the first range, ...
+#
+# Arguments:
+#   $1: (optional) --collate
+#   $1: Output file
+#   $@: Pairs of input file and page range
+# Returns:
+#   0 on success, otherwise the exit code of qpdf
+#######################################################################################################################
+function _pdf_assemble()
+{
+    local -a options=()
+    if [[ "${1:-}" == "--collate" ]]; then
+        options+=(--collate)
+        shift
+    fi
+
+    local -r output_file="${1}"
+    shift
+
+    # (the expansion of an empty array is an error with "set -u" in Bash < 4.4)
+    _qpdf_run --empty ${options[@]+"${options[@]}"} --pages "$@" -- "${output_file}"
+}
+
+#######################################################################################################################
+# Creates a new PDF with the given pages of a PDF file, in the given order.
+#
+# Usage:
+#   _pdf_select_pages "in.pdf" "out.pdf" 3 1 5 6
+#   _pdf_select_pages "in.pdf" "out.pdf" "1-4,8" "z"
+#
+# Arguments:
+#   $1: Input file
+#   $2: Output file
+#   $@: Page numbers or qpdf page ranges
+# Returns:
+#   0 on success, otherwise the exit code of qpdf
+#######################################################################################################################
+function _pdf_select_pages()
+{
+    local -r input_file="${1}"
+    local -r output_file="${2}"
+    shift 2
+
+    local pages
+    pages="$(IFS=,; echo "$*")"
+
+    _pdf_assemble "${output_file}" "${input_file}" "${pages}"
+}
+
+#######################################################################################################################
+# Splits a PDF file into several files with a fixed number of pages (the last file may have fewer pages) in a single
+# qpdf call. The files are named "<output prefix><number>.pdf" with numbers without leading zeros: 1, 2, 3, ...
+#
+# Existing files are not checked or protected, this is up to the caller.
+#
+# Usage:
+#   _pdf_split_pages "in.pdf" "out_"        # one page per file: out_1.pdf, out_2.pdf, ...
+#   _pdf_split_pages "in.pdf" "out_" 4      # 4 pages per file
+#
+# Arguments:
+#   $1: Input file
+#   $2: Prefix of the output files (may contain a directory)
+#   $3: (optional) Number of pages per file (default: 1)
+# Returns:
+#   0 on success, 1 on failure
+#######################################################################################################################
+function _pdf_split_pages()
+{
+    local -r input_file="${1}"
+    local -r output_prefix="${2}"
+    local -r pages_per_file="${3:-1}"
+
+    # qpdf names the files itself (with leading zeros and, for more than one page, the page range), therefore it
+    # works in a temporary directory; the files are renamed afterwards.
+    local raw_dir
+    raw_dir="$(mktemp -d)" || return 1
+    FILES_TO_CLEANUP+=("${raw_dir}")
+
+    _qpdf_run "${input_file}" "--split-pages=${pages_per_file}" "${raw_dir}/part.pdf" || return $?
+
+    # qpdf pads the numbers to the same width, so the alphabetical order is the page order
+    local -a parts=()
+    mapfile -t parts < <(find "${raw_dir}" -type f -name 'part*.pdf' | LC_ALL=C sort)
+    if (( ${#parts[@]} == 0 )); then
+        _log_error "Splitting the PDF created no files"
+        return 1
+    fi
+
+    local number=1
+    local part
+    for part in "${parts[@]}"; do
+        mv "${part}" "${output_prefix}${number}.pdf" || return 1
+        number=$(( number + 1 ))
+    done
+
+    rm -rf "${raw_dir}"
+}
+
+#######################################################################################################################
+# Lays the first page of an overlay PDF on top of every page of a PDF file (stamp).
+#
+# Usage:
+#   _pdf_overlay "in.pdf" "stamp.pdf" "out.pdf"
+#
+# Arguments:
+#   $1: Input file
+#   $2: PDF whose first page is used as overlay
+#   $3: Output file
+# Returns:
+#   0 on success, otherwise the exit code of qpdf
+#######################################################################################################################
+function _pdf_overlay()
+{
+    _qpdf_run "${1}" --overlay "${2}" --from=1 --repeat=1 -- "${3}"
 }
 
 #######################################################################################################################
