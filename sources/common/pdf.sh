@@ -87,6 +87,55 @@ function _pdf_select_pages()
 }
 
 #######################################################################################################################
+# Splits a PDF file into several files with a fixed number of pages (the last file may have fewer pages) in a single
+# qpdf call. The files are named "<output prefix><number>.pdf" with numbers without leading zeros: 1, 2, 3, ...
+#
+# Existing files are not checked or protected, this is up to the caller.
+#
+# Usage:
+#   _pdf_split_pages "in.pdf" "out_"        # one page per file: out_1.pdf, out_2.pdf, ...
+#   _pdf_split_pages "in.pdf" "out_" 4      # 4 pages per file
+#
+# Arguments:
+#   $1: Input file
+#   $2: Prefix of the output files (may contain a directory)
+#   $3: (optional) Number of pages per file (default: 1)
+# Returns:
+#   0 on success, 1 on failure
+#######################################################################################################################
+function _pdf_split_pages()
+{
+    local -r input_file="${1}"
+    local -r output_prefix="${2}"
+    local -r pages_per_file="${3:-1}"
+
+    # qpdf names the files itself (with leading zeros and, for more than one page, the page range), therefore it
+    # works in a temporary directory; the files are renamed afterwards.
+    local raw_dir
+    raw_dir="$(mktemp -d)" || return 1
+    FILES_TO_CLEANUP+=("${raw_dir}")
+
+    _qpdf_run "${input_file}" "--split-pages=${pages_per_file}" "${raw_dir}/part.pdf" || return $?
+
+    # qpdf pads the numbers to the same width, so the alphabetical order is the page order
+    local -a parts=()
+    mapfile -t parts < <(find "${raw_dir}" -type f -name 'part*.pdf' | LC_ALL=C sort)
+    if (( ${#parts[@]} == 0 )); then
+        _log_error "Splitting the PDF created no files"
+        return 1
+    fi
+
+    local number=1
+    local part
+    for part in "${parts[@]}"; do
+        mv "${part}" "${output_prefix}${number}.pdf" || return 1
+        number=$(( number + 1 ))
+    done
+
+    rm -rf "${raw_dir}"
+}
+
+#######################################################################################################################
 # Lays the first page of an overlay PDF on top of every page of a PDF file (stamp).
 #
 # Usage:

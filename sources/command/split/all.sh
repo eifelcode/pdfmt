@@ -36,25 +36,9 @@ TEXT
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    local -r temp_dir="$(mktemp -d)"
-    FILES_TO_CLEANUP+=("${temp_dir}")
+    _pdf_split_pages "${input_file}" "${output_prefix}" 1 || return $?
 
-
-    # Split
     for ((i=1; i<=num_pages; i++)); do
-        local output_file="${output_prefix}${i}.pdf"
-        local temp_file="${temp_dir}/${i}.pdf"
-
-        _log_info "Creating ${output_file} with page ${i} ..."
-        _pdf_select_pages "${input_file}" "${temp_file}" "${i}"
-    done
-
-
-    # Move
-    for ((i=1; i<=num_pages; i++)); do
-        local output_file="${output_prefix}${i}.pdf"
-        local temp_file="${temp_dir}/${i}.pdf"
-
-        mv "${temp_file}" "${output_file}"
+        _log_info "Created ${output_prefix}${i}.pdf with page ${i}"
     done
 }

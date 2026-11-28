@@ -77,3 +77,24 @@ function test_command_split_all_output_already_exists()
     assert_same "pages_6.pdf" "$(printf '%s\n' * | tr '\n' ' ' | sed 's/ $//')"
     assert_same "foobar" "$(cat pages_6.pdf)"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_split_all_more_than_nine_pages()
+{
+    local exit_code=0
+
+    # 12 pages (qpdf pads its own file numbers, the result must keep the numbers without padding)
+    mkdir "${TEST_DIR}/out"
+    cd "${TEST_DIR}/out" || exit 1
+
+    command_split_all "${ROOT_DIR}/tests/_data/pages-12.pdf" "p_" || exit_code=$?
+
+    assert_same "0" "${exit_code}"
+    assert_same "12" "$(find . -type f -name 'p_*.pdf' | wc -l | tr -d ' ')"
+    assert_same "p_1.pdf p_10.pdf p_11.pdf p_12.pdf p_2.pdf p_3.pdf p_4.pdf p_5.pdf p_6.pdf p_7.pdf p_8.pdf p_9.pdf" \
+        "$(printf '%s\n' * | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
+    assert_same "8" "$(pdftotext p_8.pdf - | tr -d '[:space:]')"
+    assert_same "9" "$(pdftotext p_9.pdf - | tr -d '[:space:]')"
+    assert_same "10" "$(pdftotext p_10.pdf - | tr -d '[:space:]')"
+    assert_same "12" "$(pdftotext p_12.pdf - | tr -d '[:space:]')"
+}

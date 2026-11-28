@@ -259,3 +259,40 @@ function test_pdf_overlay()
     assert_contains "1" "$(pdftotext -f 8 -l 8 "${output}" -)"
     assert_contains "8" "$(pdftotext -f 8 -l 8 "${output}" -)"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_split_pages()
+{
+    local exit_code=0
+    local -r pages="${ROOT_DIR}/tests/_data/pages.pdf"
+    local -r output_dir="${TEST_DIR}/split"
+    mkdir "${output_dir}"
+
+    # one page per file: 1.pdf ... 8.pdf, no leftovers
+    _pdf_split_pages "${pages}" "${output_dir}/" || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_same "1.pdf 2.pdf 3.pdf 4.pdf 5.pdf 6.pdf 7.pdf 8.pdf" "$(cd "${output_dir}" && printf '%s\n' * | tr '\n' ' ' | sed 's/ $//')"
+    assert_same "5" "$(pdftotext "${output_dir}/5.pdf" - | tr -d '[:space:]')"
+    rm -rf "${output_dir}"
+
+    # three pages per file: 3, 3 and 2 pages; the prefix is part of the name
+    mkdir "${output_dir}"
+    _pdf_split_pages "${pages}" "${output_dir}/part_" 3 || exit_code=$?
+    assert_same "part_1.pdf part_2.pdf part_3.pdf" "$(cd "${output_dir}" && printf '%s\n' * | tr '\n' ' ' | sed 's/ $//')"
+    assert_same "1 2 3" "$(page_texts "${output_dir}/part_1.pdf")"
+    assert_same "4 5 6" "$(page_texts "${output_dir}/part_2.pdf")"
+    assert_same "7 8" "$(page_texts "${output_dir}/part_3.pdf")"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_split_pages_failure()
+{
+    local exit_code=0
+    local -r output_dir="${TEST_DIR}/split"
+    mkdir "${output_dir}"
+
+    _pdf_split_pages "${TEST_DIR}/unknown-file.pdf" "${output_dir}/" >/dev/null 2>&1 || exit_code=$?
+
+    assert_not_same "0" "${exit_code}"
+    assert_same "" "$(ls -A "${output_dir}")"
+}

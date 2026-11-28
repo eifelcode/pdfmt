@@ -50,6 +50,7 @@ function main()
 
     # file: pages.pdf
     "$base/generate-pdf-pages.sh" "$font_file" "$directory/pages.pdf"            1 2 3 4 5 6 7 8
+    "$base/generate-pdf-pages.sh" "$font_file" "$directory/pages-12.pdf"         1 2 3 4 5 6 7 8 9 10 11 12
 
     # file: duplex.pdf, duplex-frontside.pdf, duplex-backside.pdf
     "$base/generate-pdf-pages.sh" "$font_file" "$directory/duplex.pdf"           1 3 5 7 8 6 4 2
