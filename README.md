@@ -476,6 +476,35 @@ Configuration files are stored below:
 ~/.config/pdfmt/
 ```
 
+### Overriding settings for a single call
+
+Every setting of the configuration files can be overridden for a single call with an option `--<setting>=<value>`. The configuration file stays unchanged.
+
+For example, if the configuration says `A4` and you want to scan a single document in `A3`:
+
+```bash
+pdfmt scan adf output.pdf --scan.paper.format=A3
+```
+
+The options can be written before or after the command, and you can combine several of them:
+
+```bash
+pdfmt --scan.paper.format=A3 --scan.resolution=600 scan adf output.pdf
+```
+
+* The setting names are the keys of the configuration files (see below), prefixed with `--`. `pdfmt help` lists all of them, and the Bash completion completes them.
+* A value belongs to the option with `=`. Values with spaces need quotes: `--workflow.paths="/a b:/c"`.
+* An option has priority over the configuration file. Unknown options are rejected with an error message, so typos like `--scan.paper.fromat=A3` do not go unnoticed.
+* `--` ends the options. Everything behind it is an argument, even if it starts with `--`. A stamp text that starts with `--` has to be written after it: `pdfmt stamp text input.pdf -- "--draft--" output.pdf`.
+
+The options are also available as environment variables: `PDFMT_` plus the name in upper case, with `.` and `-` replaced by `_` (`PDFMT_SCAN_PAPER_FORMAT=A3 pdfmt scan adf output.pdf`). Options of the command line have priority over the environment.
+
+Options given to `pdfmt workflow run` are passed on to the workflow script by the environment. `pdfmt` calls inside of the script use them too:
+
+```bash
+pdfmt workflow run scan-duplex adf output.pdf --scan.paper.format=A3
+```
+
 ### Scanner configuration
 
 The `scan` command uses:

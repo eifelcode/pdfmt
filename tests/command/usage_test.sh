@@ -96,6 +96,43 @@ function test_commands_with_missing_arguments_fail()
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_commands_list_their_options()
+{
+    local -A options_of=(
+        [command_scan_adf]="scan.device scan.source.adf scan.mode scan.resolution scan.paper.format"
+        [command_scan_flatbed]="scan.device scan.source.flatbed scan.mode scan.resolution scan.paper.format"
+        [command_ocr_add]="ocr.language ocr.plugin"
+        [command_stamp_text]="stamp.text.font.file stamp.text.font.size stamp.text.font.color"
+        [command_workflow_info]="workflow.paths"
+        [command_workflow_run]="workflow.paths"
+    )
+
+    local entry function_name stdout expected listed
+    local -a arguments
+
+    for entry in "${COMMANDS[@]}" command_scan_adf:2 command_scan_flatbed:2; do
+        function_name="${entry%%:*}"
+
+        # (for scan the command name itself is the first argument)
+        arguments=()
+        [[ "${function_name}" == command_scan_* ]] && arguments=("${function_name#command_scan_}")
+
+        stdout="$("${function_name}" ${arguments[@]+"${arguments[@]}"} 2>/dev/null)"
+
+        listed="$(printf '%s\n' "${stdout}" | sed -n 's/^  --\([A-Za-z0-9.-]*\)=<value>.*/\1/p' | sort | tr '\n' ' ' | sed 's/ $//')"
+        # shellcheck disable=SC2086     # the options are separated by spaces
+        expected="$(printf '%s\n' ${options_of[${function_name}]:-} | sort | tr '\n' ' ' | sed 's/ $//')"
+
+        assert_same "${expected}" "${listed}" "${function_name}: options in the help"
+        if [[ -n "${expected}" ]]; then
+            assert_contains "Options (override the settings of the config file for this call):" "${stdout}"
+        else
+            assert_not_contains "Options" "${stdout}"
+        fi
+    done
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function test_scan_commands_missing_output_file()
 {
     local exit_code=0

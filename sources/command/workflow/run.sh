@@ -1,7 +1,7 @@
 function command_workflow_run()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# workflow.paths <<TEXT
 Runs a workflow script
 
 Usage:
@@ -32,5 +32,8 @@ TEXT
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
+    # pdfmt calls inside of the workflow use the options of this call too
+    _options_export_environment
+
     exec "${workflow_file}" "$@"
 }

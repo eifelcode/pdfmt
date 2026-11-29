@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034     # PDFMT_OPTIONS is used by options.sh and config.sh
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function set_up()
@@ -102,6 +103,56 @@ function test_config_load_with_incomplete_config()
     local exit_code=0
     (set -euo pipefail; _config_load_scan) || exit_code=$?
     assert_same "0" "${exit_code}"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_config_get_value_option_wins_over_the_config_file()
+{
+    local config_file="${HOME}/.config/pdfmt/test.conf"
+    echo "test.value=from file" > "${config_file}"
+
+    PDFMT_OPTIONS=()
+    assert_same "from file" "$(_config_get_value "${config_file}" "test.value")"
+
+    # an option of this call wins over the file, over the default and works without a file
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["test.value"]="from option"
+    assert_same "from option" "$(_config_get_value "${config_file}" "test.value" "default")"
+    assert_same "from option" "$(_config_get_value "${HOME}/does-not-exist.conf" "test.value" "default")"
+
+    # also an empty value
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["test.value"]=""
+    assert_same "" "$(_config_get_value "${config_file}" "test.value" "default")"
+
+    # other keys are not affected
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["test.other"]="x"
+    assert_same "from file" "$(_config_get_value "${config_file}" "test.value")"
+
+    PDFMT_OPTIONS=()
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_config_load_scan_with_options()
+{
+    cat > "${HOME}/.config/pdfmt/scan.conf" <<EOF
+scan.device=test:scanner
+scan.source.adf=ADF
+scan.source.flatbed=Flatbed
+scan.resolution=300
+scan.mode=Color
+scan.paper.format=A4
+EOF
+
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["scan.paper.format"]="A3"; PDFMT_OPTIONS["scan.resolution"]="600"
+    _config_load_scan
+    PDFMT_OPTIONS=()
+
+    assert_same "A3" "${SCAN_PAPER_FORMAT}"
+    assert_same "600" "${SCAN_RESOLUTION}"
+    assert_same "Color" "${SCAN_MODE}"
+    assert_same "test:scanner" "${SCAN_DEVICE}"
+
+    # the config file itself is not changed
+    assert_contains "scan.paper.format=A4" "$(cat "${HOME}/.config/pdfmt/scan.conf")"
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

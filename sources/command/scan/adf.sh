@@ -1,7 +1,7 @@
 function command_scan_adf()
 {
     if (( $# < 2 )); then
-        _usage $(( $# - 1 )) <<TEXT
+        _usage $(( $# - 1 )) scan.device scan.source.adf scan.mode scan.resolution scan.paper.format <<TEXT
 Scan documents from ADF (automatic document feeder) into a new PDF
 
 Usage:

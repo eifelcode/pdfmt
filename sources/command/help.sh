@@ -1,5 +1,8 @@
 function command_help()
 {
+    # all options with their descriptions (the commands list their own options in their help)
+    local -r options="$(_options_describe ${OPTION_FLAGS[@]+"${OPTION_FLAGS[@]}"} "${OPTION_CONFIG_KEYS[@]}")"
+
     cat <<TEXT
 pdfmt - PDF Multi-Tool for PDF manipulation (v${VERSION})
 
@@ -27,6 +30,11 @@ Examples:
   pdfmt merge duplex front.pdf back.pdf output.pdf
   pdfmt sort reverse input.pdf output.pdf
   pdfmt scan adf output.pdf
+
+${options}
+
+  Everything behind a single -- is no option anymore, even if it starts with --.
+  Example: pdfmt scan adf output.pdf --scan.paper.format=A3
 
 Use "pdfmt <command> help" for more information on a specific command.
 

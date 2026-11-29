@@ -8,6 +8,10 @@ function main()
     trap 'exit 130' INT
     trap 'exit 143' TERM
 
+    # Options (--<setting>=<value>, ...) can be anywhere, they are removed from the arguments
+    _options_parse "$@" || return $?
+    set -- ${PDFMT_ARGS[@]+"${PDFMT_ARGS[@]}"}
+
     # Check core dependencies for PDF manipulation
     _assert_is_installed awk
     _assert_is_installed basename

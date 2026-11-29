@@ -157,3 +157,47 @@ function test_main_signal_stops_script_and_cleans_up()
         assert_file_not_exists "${marker}"
     done
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_main_options()
+{
+    local exit_code=0
+    local output
+
+    VERSION=0.0.0
+
+    # options are removed from the arguments, wherever they are
+    output="$(main --scan.paper.format=A3 version)" || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_same "0.0.0" "${output}"
+
+    output="$(main version --scan.paper.format=A3)" || exit_code=$?
+    assert_same "0.0.0" "${output}"
+
+    output="$(main --scan.paper.format=A3)" || exit_code=$?
+    assert_contains "pdfmt - PDF Multi-Tool" "${output}"
+
+    # "--help" and "--version" are commands
+    output="$(main --version)" || exit_code=$?
+    assert_same "0.0.0" "${output}"
+
+    # an unknown option is an error, also a typo of a known one
+    exit_code=0
+    output="$(main version --scan.paper.fromat=A3 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_contains "ERROR: Unknown option '--scan.paper.fromat'" "${output}"
+
+    exit_code=0
+    output="$(main --foo scan adf out.pdf 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_contains "ERROR: Unknown option '--foo'" "${output}"
+    assert_file_not_exists "out.pdf"
+
+    # "--" ends the options: the arguments after it are arguments, here an unknown command
+    exit_code=0
+    output="$(main -- --foo 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_same "ERROR: Unknown command '--foo'" "${output}"
+
+    unset VERSION
+}

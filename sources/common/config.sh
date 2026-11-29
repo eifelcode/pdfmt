@@ -5,6 +5,7 @@
 # - If a key occurs multiple times, the last one wins.
 # - Surrounding whitespace and one pair of surrounding quotes (" or ') are removed; inner quotes are kept.
 # - A missing file or key is not an error: the (optional) default is printed instead.
+# - An option of this call (--<key>=<value>, see options.sh) wins over the config file.
 #
 # Usage:
 #   _config_get_value "$file" "scan.device"
@@ -24,6 +25,12 @@ function _config_get_value()
     local -r file="${1}"
     local -r key="${2}"
     local value="${3:-}"
+
+    # an option of this call (--<key>=<value>, see options.sh) wins over the config file
+    if _option_is_set "${key}"; then
+        _option_get "${key}"
+        return 0
+    fi
 
     if [[ -f "${file}" ]]; then
         local line line_key line_value
