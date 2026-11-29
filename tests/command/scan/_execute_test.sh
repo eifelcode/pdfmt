@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034     # PDFMT_OPTIONS is used by options.sh and config.sh
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function set_up()
@@ -20,6 +21,8 @@ EOF
 
     cat > "${TEST_HOME}/bin/scanimage" <<EOF
 #!/usr/bin/env bash
+
+echo "\$*" >> "${TEST_HOME}/scanimage.args"
 
 output_file=
 
@@ -107,4 +110,25 @@ function test_command_scan_execute_page_size_independent_of_png_resolution()
     assert_same "0" "${exit_code}"
     assert_file_exists "${output_file}"
     assert_contains "595 x 842 pts (A4)" "$(pdfinfo "${output_file}" | grep -a "Page size")"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_scan_execute_paper_format_option()
+{
+    local exit_code=0
+
+    # the config says A4 ...
+    _command_scan_execute adf "${TEST_HOME}/a4.pdf" || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_contains "-x 210 -y 297" "$(cat "${TEST_HOME}/scanimage.args")"
+
+    # ... --scan.paper.format=A3 scans A3, without changing the config file
+    rm "${TEST_HOME}/scanimage.args"
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["scan.paper.format"]="A3"
+    _command_scan_execute adf "${TEST_HOME}/a3.pdf" || exit_code=$?
+    PDFMT_OPTIONS=()
+
+    assert_same "0" "${exit_code}"
+    assert_contains "-x 297 -y 420" "$(cat "${TEST_HOME}/scanimage.args")"
+    assert_contains "scan.paper.format=A4" "$(cat "${TEST_HOME}/.config/pdfmt/scan.conf")"
 }

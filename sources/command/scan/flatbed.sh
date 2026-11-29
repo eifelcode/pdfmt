@@ -1,7 +1,7 @@
 function command_scan_flatbed()
 {
     if (( $# < 2 )); then
-        _usage $(( $# - 1 )) <<TEXT
+        _usage $(( $# - 1 )) scan.device scan.source.flatbed scan.mode scan.resolution scan.paper.format <<TEXT
 Scan documents from flatbed scanner into a new PDF
 
 Usage:

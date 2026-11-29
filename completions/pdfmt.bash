@@ -7,6 +7,16 @@ function _pdfmt_completions()
 {
     local current="${COMP_WORDS[COMP_CWORD]}"
 
+    # Options, which can be anywhere (they are the same as in sources/common/options.sh)
+    if [[ "$current" == --* ]]; then
+        local options="--ocr.language= --ocr.plugin= --scan.device= --scan.mode= --scan.paper.format="
+        options+=" --scan.resolution= --scan.source.adf= --scan.source.flatbed= --stamp.text.font.color="
+        options+=" --stamp.text.font.file= --stamp.text.font.size= --workflow.paths="
+        mapfile -t COMPREPLY < <(compgen -W "$options" -- "$current")
+        compopt -o nospace 2>/dev/null || true
+        return 0
+    fi
+
     # Level 1: Main commands
     if [[ "$COMP_CWORD" -eq 1 ]]; then
         local commands="annotation extract merge ocr remove scan sort split stamp version workflow help"

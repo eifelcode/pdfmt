@@ -1,7 +1,7 @@
 function command_stamp_text()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# stamp.text.font.file stamp.text.font.size stamp.text.font.color <<TEXT
 Add a custom text stamp to a PDF
 
 Usage:

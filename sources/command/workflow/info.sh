@@ -1,7 +1,7 @@
 function command_workflow_info()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# workflow.paths <<TEXT
 Shows information about a workflow
 
 Usage:
