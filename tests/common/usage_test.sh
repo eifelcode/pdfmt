@@ -80,4 +80,3 @@ TEXT
 
     rm -f "${stderr_file}"
 }
-

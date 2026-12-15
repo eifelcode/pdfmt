@@ -162,4 +162,3 @@ function test_common_assert_is_file_remembers_the_files()
     assert_same "1" "${exit_code}"
     assert_same "a.txt b.txt" "${ASSERTED_FILES[*]}"
 }
-

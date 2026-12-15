@@ -402,4 +402,3 @@ function test_options_parse_option()
 
     assert_same "4" "${#PDFMT_OPTIONS[@]}"
 }
-

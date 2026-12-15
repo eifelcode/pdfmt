@@ -219,4 +219,3 @@ EOF2
     assert_same "0" "${exit_code}"
     assert_same "2" "$(_pdf_get_num_pages "${output_file}")"
 }
-
