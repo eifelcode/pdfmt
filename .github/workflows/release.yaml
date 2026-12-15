@@ -1,0 +1,68 @@
+name: release
+
+# Builds the release files and attaches them to a GitHub release when it is published:
+#   pdfmt                   the program
+#   pdfmt-<version>.tar.gz  the program in an archive
+#   pdfmt.sha256            checksum of the program ("sha256sum -c pdfmt.sha256")
+#
+# The release must be created for a tag "v<version>" on a commit whose VERSION file says <version>, see
+# .github/RELEASE.md.
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+
+jobs:
+  files:
+    name: Build and attach the release files
+    runs-on: ubuntu-latest
+
+    env:
+      # The tag of the release (e.g. v1.0.1); passed by the environment, never expanded into the scripts
+      TAG: ${{ github.event.release.tag_name }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Check that the tag matches the VERSION file
+        shell: bash
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [[ "${TAG}" != "v${version}" ]]; then
+            echo "ERROR: The tag '${TAG}' does not match the version '${version}' in the VERSION file (expected tag 'v${version}')." >&2
+            exit 1
+          fi
+
+      - name: Build
+        shell: bash
+        run: make build
+
+      - name: Create the checksum
+        shell: bash
+        working-directory: dist
+        run: sha256sum pdfmt | tee pdfmt.sha256
+
+      - name: Check the built program
+        shell: bash
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          [[ "$(dist/pdfmt version)" == "${version}" ]]
+          (cd dist && sha256sum -c pdfmt.sha256)
+
+      - name: Attach the files to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${TAG}" \
+            dist/pdfmt \
+            "dist/pdfmt-${TAG#v}.tar.gz" \
+            dist/pdfmt.sha256 \
+            --clobber

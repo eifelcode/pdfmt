@@ -6,6 +6,9 @@
 # Generates an A4 PDF embedding a PNG image centered. Keeps natural size if it fits, or scales it down proportionally
 # to fit within A4 bounds using ImageMagick, with a white background.
 #
+# The PDF is not written by ImageMagick, because its security policy forbids PDF files on many systems (e.g. Ubuntu,
+# Linux Mint): ImageMagick creates a JPEG, which is embedded by the PDF writer of pdfmt (the one `pdfmt scan` uses).
+#
 # Usage:
 # ./generate-pdf-image.sh <image.png> <output.pdf>
 #
@@ -28,6 +31,13 @@ function main()
     local -r input_file="${1}"
     local -r output_file="${2}"
 
+    local -r sources_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../sources/common" && pwd -P)"
+    local file
+    for file in log assert imagemagick pdf_image; do
+        # shellcheck disable=SC1090
+        source "${sources_dir}/${file}.sh"
+    done
+
 
     # Verify
     # -----------------------------------------------------------------------------------------------------------------
@@ -36,35 +46,27 @@ function main()
         return 1
     fi
 
+    _imagemagick_assert_installed || return 1
+
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    if command -v magick &> /dev/null; then
-        magick "${input_file}" \
-            -resize '595x842>' \
-            -gravity center \
-            -background white \
-            -alpha remove \
-            -alpha off \
-            -extent 595x842 \
-            -strip \
-            PNG:- \
-        | magick PNG:- "${output_file}"
-    elif command -v convert &> /dev/null; then
-        convert "${input_file}" \
-            -resize '595x842>' \
-            -gravity center \
-            -background white \
-            -alpha remove \
-            -alpha off \
-            -extent 595x842 \
-            -strip \
-            PNG:- \
-        | convert PNG:- "${output_file}"
-    else
-        echo "ERROR: Neither ImageMagick (magick/convert) nor a compatible tool is installed." >&2
-        return 1
-    fi
+    TEMP_DIR="$(mktemp -d)"
+    trap 'rm -rf -- "${TEMP_DIR}"' EXIT
+
+    # 595x842 pixels: the image on a white A4 page (72 dpi)
+    _imagemagick_convert "${input_file}" \
+        -resize '595x842>' \
+        -gravity center \
+        -background white \
+        -alpha remove \
+        -alpha off \
+        -extent 595x842 \
+        -strip \
+        -quality 95 \
+        "${TEMP_DIR}/page.jpg"
+
+    _pdf_create_from_images "${output_file}" 210 297 "${TEMP_DIR}/page.jpg"
 }
 
 main "$@"

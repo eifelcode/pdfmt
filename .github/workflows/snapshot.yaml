@@ -12,10 +12,16 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     strategy:
+      # all environments are tested, also if one of them fails
+      fail-fast: false
       matrix:
         os:
+          # the newest versions of the tools
           - ubuntu-latest
           - macos-latest
+          # the oldest supported qpdf (11): Ubuntu 24.04 has qpdf 11.9. The oldest supported Bash (4.3) is not tested here,
+          # see .github/RELEASE.md (tools/ci-local.sh)
+          - ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -24,7 +30,7 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
-          if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
             sudo apt-get update
             sudo apt-get install -y \
               shellcheck \
@@ -35,7 +41,7 @@ jobs:
               sane-utils \
               imagemagick
 
-          elif [[ "${{ matrix.os }}" == "macos-latest" ]]; then
+          elif [[ "${RUNNER_OS}" == "macOS" ]]; then
             brew install \
               bash \
               shellcheck \

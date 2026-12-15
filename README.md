@@ -444,8 +444,12 @@ macOS ships with Bash 3.2, which is too old for `pdfmt`. Make sure a newer Bash 
 Download the latest release binary directly via terminal:
 
 ```bash
-# Download the latest binary
-curl -sSL https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt -o pdfmt
+# Download the latest binary and its checksum
+curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt
+curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt.sha256
+
+# Verify the download (prints "pdfmt: OK"; on macOS use: shasum -a 256 -c pdfmt.sha256)
+sha256sum -c pdfmt.sha256
 
 # Make it executable
 chmod +x pdfmt
@@ -453,7 +457,7 @@ chmod +x pdfmt
 # Move it to your PATH (e.g., /usr/local/bin or ~/.local/bin)
 sudo mv pdfmt /usr/local/bin/
 ```
-Alternatively, visit the [Releases Page](https://github.com/eifelcode/pdfmt/releases) to manually download the `pdfmt` file for a specific version.
+Alternatively, visit the [Releases Page](https://github.com/eifelcode/pdfmt/releases) to manually download the `pdfmt` file (and `pdfmt.sha256`) for a specific version.
 
 ### Install from source
 

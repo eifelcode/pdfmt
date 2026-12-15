@@ -12,17 +12,19 @@
 # Requirements: Docker (running)
 #
 # Usage:
-# tools/ci-local.sh [image]
+# tools/ci-local.sh [image] [bash version]
 #
 # Examples:
-# tools/ci-local.sh                # ubuntu:latest (what "ubuntu-latest" is closest to)
-# tools/ci-local.sh ubuntu:22.04   # older distribution (e.g. qpdf 10, ImageMagick 6)
+# tools/ci-local.sh                      # ubuntu:latest (what "ubuntu-latest" is closest to)
+# tools/ci-local.sh ubuntu:24.04         # oldest supported distribution (qpdf 11, ImageMagick 6)
+# tools/ci-local.sh ubuntu:24.04 4.3     # with Bash 4.3 (the oldest supported Bash), built from the source
 # =====================================================================================================================
 set -euo pipefail
 
 function main()
 {
     local -r image="${1:-ubuntu:latest}"
+    local -r bash_version="${2:-}"
     local -r root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
     if ! command -v docker >/dev/null 2>&1; then
@@ -44,12 +46,14 @@ function main()
 
     echo "Image:    ${image}"
     echo "bashunit: ${bashunit_version}"
+    [[ -z "${bash_version}" ]] || echo "Bash:     ${bash_version} (built from the source)"
     echo
 
     docker run --rm \
         --platform linux/amd64 \
         -e "BASHUNIT_VERSION=${bashunit_version}" \
         -e "DEBIAN_FRONTEND=noninteractive" \
+        -e "BASH_VERSION_TO_BUILD=${bash_version}" \
         -v "${root_dir}:/src:ro" \
         "${image}" \
         bash -euo pipefail -c '
@@ -59,14 +63,11 @@ function main()
                 make curl ca-certificates \
                 shellcheck ocrmypdf qpdf jq poppler-utils sane-utils imagemagick >/dev/null
 
-            # ImageMagick 6 of older distributions (e.g. Ubuntu 22.04, Linux Mint) forbids reading and writing PDF files
-            # in its policy ("not allowed by the security policy PDF"). pdfmt itself does not need it, but the generation of the
-            # PDF test data (tools/generate-pdf-image.sh) does.
-            if ! convert -size 10x10 xc:white /tmp/policy-check.pdf 2>/dev/null; then
-                echo "WARNING: the ImageMagick policy blocks PDF, relaxing it for this run"
-                sed -i -E "s/rights=\"none\" pattern=\"(PDF|PS|EPS|XPS)\"/rights=\"read|write\" pattern=\"\1\"/" /etc/ImageMagick-*/policy.xml
+            # Bash of a given version, built from the source (the version of the distribution is used otherwise)
+            if [[ -n "${BASH_VERSION_TO_BUILD}" ]]; then
+                apt-get install -y -qq gcc libc6-dev >/dev/null
+                /src/tools/install-bash.sh "${BASH_VERSION_TO_BUILD}" /opt/bash
             fi
-            rm -f /tmp/policy-check.pdf
 
             # Like the GitHub runner: a normal user instead of root (root ignores file permissions)
             useradd -m -s /bin/bash runner
@@ -76,6 +77,7 @@ function main()
 
             su runner -c "
                 set -euo pipefail
+                [[ ! -d /opt/bash/bin ]] || export PATH=/opt/bash/bin:\$PATH
                 cd /home/runner/work
                 export BASHUNIT_VERIFY_CHECKSUM=true
                 curl -fsSL --retry 3 -o /tmp/install-bashunit.sh https://bashunit.com/install.sh

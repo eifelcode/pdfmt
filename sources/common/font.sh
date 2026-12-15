@@ -1,6 +1,7 @@
 # The standard fonts every PDF viewer provides without embedding (PDF "base 14" fonts without the symbol fonts).
 # Other fonts, e.g. TrueType fonts, are not supported: they would have to be embedded into the PDF.
-readonly FONT_NAMES=(
+# (declare -gr: in Bash 4.3 "readonly" creates a local variable if the file is sourced from a function, as the tests do)
+declare -gra FONT_NAMES=(
     Helvetica Helvetica-Bold Helvetica-Oblique Helvetica-BoldOblique
     Times-Roman Times-Bold Times-Italic Times-BoldItalic
     Courier Courier-Bold Courier-Oblique Courier-BoldOblique
