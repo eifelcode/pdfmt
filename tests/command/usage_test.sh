@@ -120,7 +120,7 @@ function test_commands_list_their_options()
         [command_split_all]="force"
         [command_split_length]="force"
         [command_split_range]="force"
-        [command_stamp_text]="stamp.text.font.file stamp.text.font.size stamp.text.font.color force"
+        [command_stamp_text]="stamp.text.font stamp.text.font.size stamp.text.font.color stamp.text.position stamp.text.margin stamp.text.shadow force"
         [command_workflow_info]="workflow.paths"
         [command_workflow_run]="workflow.paths"
     )

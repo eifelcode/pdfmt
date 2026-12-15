@@ -61,17 +61,22 @@ function _qpdf_assert_supported_version()
 #
 # Usage:
 #   _qpdf_json "input.pdf" | jq ...
+#   _qpdf_json "input.pdf" --json-key=pages --json-key=qpdf | jq ...
 #
 # Arguments:
 #   $1: Input file
+#   $@: (optional) More qpdf options, e.g. to limit the JSON keys
 # Outputs:
 #   The qpdf JSON
 # Returns:
-#   The exit code of qpdf
+#   0 on success (also if qpdf finished with warnings), otherwise the exit code of qpdf
 #######################################################################################################################
 function _qpdf_json()
 {
-    qpdf "--json=${QPDF_JSON_VERSION}" "${1}"
+    local -r input_file="${1}"
+    shift
+
+    _qpdf_run "--json=${QPDF_JSON_VERSION}" "$@" "${input_file}"
 }
 
 #######################################################################################################################

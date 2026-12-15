@@ -409,11 +409,11 @@ The required runtime tools are:
 | Program                                                       | Linux         | macOS           | Used for                                        |
 |---------------------------------------------------------------|---------------|-----------------|-------------------------------------------------|
 | [Bash](https://www.gnu.org/software/bash/) >= 4.3             | `bash`        | `bash`          | Running `pdfmt`                                 |
-| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Image/PDF operations                            |
+| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Scanning (images to PDF)                        |
 | [SANE](https://sane-project.org/)                             | `sane-utils`  | `sane-backends` | Scanning                                        |
 | [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF)              | `ocrmypdf`    | `ocrmypdf`      | OCR operations                                  |
 | [QPDF](https://qpdf.sourceforge.io/) >= 11                    | `qpdf`        | `qpdf`          | PDF page operations and annotations             |
-| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Command-line JSON processor                     |
+| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Annotations, stamps (JSON of the page layout)   |
 
 Not every command requires every dependency. For example, SANE is only needed for the `scan` command and OCRmyPDF is only needed for `ocr add`.
 
@@ -550,11 +550,30 @@ The `stamp text` command uses:
 
 Available settings include:
 
-| Setting                 | Default   | Description |
-| ----------------------- | --------- | ----------- |
-| `stamp.text.font.file`  | -         | Font file   |
-| `stamp.text.font.size`  | `22`      | Font size   |
-| `stamp.text.font.color` | `#DC143C` | Stamp color |
+| Setting                 | Default          | Description                                                           |
+|-------------------------|------------------|-----------------------------------------------------------------------|
+| `stamp.text.font`       | `Helvetica-Bold` | Font of the stamp, one of the standard PDF fonts (see below)          |
+| `stamp.text.font.size`  | `22`             | Font size in points                                                   |
+| `stamp.text.font.color` | `#DC143C`        | Color as `#RRGGBB`                                                    |
+| `stamp.text.position`   | `topright`       | `topleft`, `topright`, `bottomleft`, `bottomright` or `center`        |
+| `stamp.text.margin`     | `40`             | Distance to the edges of the page in points (1 point = 1/72 inch)     |
+| `stamp.text.shadow`     | `yes`            | Dark shadow behind the text: `yes` or `no`                            |
+
+The stamp is real text in the PDF (it can be selected and searched) and works with pages of any size, also rotated ones or with a crop box.
+
+**Fonts:** Only the standard fonts of PDF can be used, because every PDF viewer provides them without embedding:
+
+```text
+Helvetica      Helvetica-Bold   Helvetica-Oblique   Helvetica-BoldOblique
+Times-Roman    Times-Bold       Times-Italic        Times-BoldItalic
+Courier        Courier-Bold     Courier-Oblique     Courier-BoldOblique
+```
+
+TrueType fonts (TTF) or other font files are **not** possible. The text of the stamp can contain the Latin characters of Windows-1252 (German umlauts, accents, euro sign, ...). Other characters, such as Cyrillic or Chinese ones, are rejected with an error message.
+
+**Note:** Earlier versions used a font file (`stamp.text.font.file`). This setting is not supported anymore. `pdfmt stamp text` shows a warning if it is still in your configuration file and uses `Helvetica-Bold`; set `stamp.text.font` to get another font.
+
+**Note:** If you want to OCR a scanned document and stamp it, run `pdfmt ocr add` first. A stamped page contains text, and `ocr add` skips documents that already contain text.
 
 ### Workflow configuration
 

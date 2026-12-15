@@ -92,6 +92,10 @@ function test_qpdf_json_requests_fixed_version()
     create_fake_qpdf "v12" "qpdf version 12.3.2"
 
     assert_same "qpdf --json=2 input.pdf" "$(PATH="${TEST_DIR}/v12:${PATH}" _qpdf_json input.pdf)"
+
+    # more options for qpdf
+    assert_same "qpdf --json=2 --json-key=pages --json-key=qpdf input.pdf" \
+        "$(PATH="${TEST_DIR}/v12:${PATH}" _qpdf_json input.pdf --json-key=pages --json-key=qpdf)"
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

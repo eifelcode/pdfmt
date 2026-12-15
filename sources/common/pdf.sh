@@ -136,21 +136,24 @@ function _pdf_split_pages()
 }
 
 #######################################################################################################################
-# Lays the first page of an overlay PDF on top of every page of a PDF file (stamp).
+# Lays the pages of an overlay PDF on top of the pages of a PDF file: page 1 of the overlay on page 1, page 2 on page
+# 2 and so on. Pages without a counterpart in the overlay stay unchanged.
+#
+# The overlay page is not scaled if it has the same size and rotation as the page below.
 #
 # Usage:
 #   _pdf_overlay "in.pdf" "stamp.pdf" "out.pdf"
 #
 # Arguments:
 #   $1: Input file
-#   $2: PDF whose first page is used as overlay
+#   $2: PDF with the overlay pages
 #   $3: Output file
 # Returns:
 #   0 on success, otherwise the exit code of qpdf
 #######################################################################################################################
 function _pdf_overlay()
 {
-    _qpdf_run "${1}" --overlay "${2}" --from=1 --repeat=1 -- "${3}"
+    _qpdf_run "${1}" --overlay "${2}" -- "${3}"
 }
 
 #######################################################################################################################

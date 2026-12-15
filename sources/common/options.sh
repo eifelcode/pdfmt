@@ -27,9 +27,12 @@ OPTION_CONFIG_KEYS=(
     scan.resolution
     scan.source.adf
     scan.source.flatbed
+    stamp.text.font
     stamp.text.font.color
-    stamp.text.font.file
     stamp.text.font.size
+    stamp.text.margin
+    stamp.text.position
+    stamp.text.shadow
     workflow.paths
 )
 
@@ -44,9 +47,12 @@ OPTION_DESCRIPTIONS["scan.paper.format"]="Paper format, e.g. A4, A3 or Letter"
 OPTION_DESCRIPTIONS["scan.resolution"]="Resolution in DPI, e.g. 300"
 OPTION_DESCRIPTIONS["scan.source.adf"]="Name of the scanner source of the document feeder (ADF)"
 OPTION_DESCRIPTIONS["scan.source.flatbed"]="Name of the scanner source of the flatbed"
+OPTION_DESCRIPTIONS["stamp.text.font"]="Font of the stamp text, e.g. Helvetica-Bold or Times-Roman (no TTF fonts)"
 OPTION_DESCRIPTIONS["stamp.text.font.color"]="Color of the stamp text as #RRGGBB"
-OPTION_DESCRIPTIONS["stamp.text.font.file"]="Font file of the stamp text"
-OPTION_DESCRIPTIONS["stamp.text.font.size"]="Font size of the stamp text"
+OPTION_DESCRIPTIONS["stamp.text.font.size"]="Font size of the stamp text in points"
+OPTION_DESCRIPTIONS["stamp.text.margin"]="Distance of the stamp text to the edges in points"
+OPTION_DESCRIPTIONS["stamp.text.position"]="Position: topleft, topright, bottomleft, bottomright or center"
+OPTION_DESCRIPTIONS["stamp.text.shadow"]="Shadow behind the stamp text: yes or no"
 OPTION_DESCRIPTIONS["workflow.paths"]="Directories with workflow scripts, separated by :"
 
 # Options of this call: name => value ("true" for switches)

@@ -181,16 +181,98 @@ EOF
 function test_config_load_stamp_text()
 {
     cat > "${HOME}/.config/pdfmt/stamp_text.conf" <<EOF
-stamp.text.font.file=/tmp/test-font.ttf
+stamp.text.font=Times-Italic
 stamp.text.font.size=42
 stamp.text.font.color="#00FF00"
+stamp.text.position=bottomleft
+stamp.text.margin=12.5
+stamp.text.shadow=no
 EOF
 
     _config_load_stamp_text
 
-    assert_same "/tmp/test-font.ttf" "${STAMP_TEXT_FONT_FILE}"
+    assert_same "Times-Italic" "${STAMP_TEXT_FONT}"
     assert_same "42" "${STAMP_TEXT_FONT_SIZE}"
     assert_same "#00FF00" "${STAMP_TEXT_FONT_COLOR}"
+    assert_same "bottomleft" "${STAMP_TEXT_POSITION}"
+    assert_same "12.5" "${STAMP_TEXT_MARGIN}"
+    assert_same "no" "${STAMP_TEXT_SHADOW}"
+    assert_same "no" "${STAMP_TEXT_FONT_FILE_CONFIGURED}"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_config_load_stamp_text_defaults_and_earlier_versions()
+{
+    # config of an earlier version: the new settings get their defaults, the font file is noticed
+    cat > "${HOME}/.config/pdfmt/stamp_text.conf" <<EOF
+stamp.text.font.file=/tmp/test-font.ttf
+stamp.text.font.size=30
+EOF
+
+    _config_load_stamp_text
+
+    assert_same "Helvetica-Bold" "${STAMP_TEXT_FONT}"
+    assert_same "30" "${STAMP_TEXT_FONT_SIZE}"
+    assert_same "#DC143C" "${STAMP_TEXT_FONT_COLOR}"
+    assert_same "topright" "${STAMP_TEXT_POSITION}"
+    assert_same "40" "${STAMP_TEXT_MARGIN}"
+    assert_same "yes" "${STAMP_TEXT_SHADOW}"
+    assert_same "yes" "${STAMP_TEXT_FONT_FILE_CONFIGURED}"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_config_load_stamp_text_creates_documented_config()
+{
+    rm -f "${HOME}/.config/pdfmt/stamp_text.conf"
+
+    _config_load_stamp_text
+
+    local -r config="$(cat "${HOME}/.config/pdfmt/stamp_text.conf")"
+
+    # the defaults are used
+    assert_same "Helvetica-Bold" "${STAMP_TEXT_FONT}"
+    assert_same "22" "${STAMP_TEXT_FONT_SIZE}"
+    assert_same "#DC143C" "${STAMP_TEXT_FONT_COLOR}"
+    assert_same "topright" "${STAMP_TEXT_POSITION}"
+    assert_same "40" "${STAMP_TEXT_MARGIN}"
+    assert_same "yes" "${STAMP_TEXT_SHADOW}"
+    assert_same "no" "${STAMP_TEXT_FONT_FILE_CONFIGURED}"
+
+    # the config lists all possible fonts and says that TrueType fonts are not possible
+    local font
+    for font in "${FONT_NAMES[@]}"; do
+        assert_contains "${font}" "${config}"
+    done
+    assert_contains "TrueType fonts (TTF) and other font files are NOT possible" "${config}"
+    assert_contains "topleft, topright, bottomleft, bottomright or center" "${config}"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_config_has_key()
+{
+    local -r config_file="${HOME}/.config/pdfmt/test.conf"
+    cat > "${config_file}" <<EOF
+# test.commented=1
+test.value=1
+test.empty=
+  test.spaces  =  x
+test.value.other=2
+EOF
+
+    assert_same "0" "$(_config_has_key "${config_file}" "test.value"; echo $?)"
+    assert_same "0" "$(_config_has_key "${config_file}" "test.empty"; echo $?)"
+    assert_same "0" "$(_config_has_key "${config_file}" "test.spaces"; echo $?)"
+
+    # comments, other keys, keys that only start the same, a missing file
+    assert_same "1" "$(_config_has_key "${config_file}" "test.commented"; echo $?)"
+    assert_same "1" "$(_config_has_key "${config_file}" "test.val"; echo $?)"
+    assert_same "1" "$(_config_has_key "${config_file}" "unknown"; echo $?)"
+    assert_same "1" "$(_config_has_key "${HOME}/does-not-exist.conf" "test.value"; echo $?)"
+
+    # options of this call are not considered
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["test.other"]="x"
+    assert_same "1" "$(_config_has_key "${config_file}" "test.other"; echo $?)"
+    PDFMT_OPTIONS=()
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

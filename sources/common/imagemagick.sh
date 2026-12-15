@@ -1,7 +1,7 @@
 #######################################################################################################################
 # Asserts that ImageMagick is installed.
 #
-# ImageMagick 7 provides the unified `magick` command; the legacy tools `convert` and `identify` are deprecated there.
+# ImageMagick 7 provides the unified `magick` command; the legacy tool `convert` is deprecated there.
 # ImageMagick 6 provides only the legacy tools. Both variants are supported.
 #
 # Usage:
@@ -19,7 +19,6 @@ function _imagemagick_assert_installed()
     fi
 
     _assert_is_installed convert "ImageMagick is not installed (neither \"magick\" nor \"convert\" found in \"\$PATH\")" || return $?
-    _assert_is_installed identify "ImageMagick is not installed (\"identify\" not found in \"\$PATH\")" || return $?
 }
 
 #######################################################################################################################
@@ -39,26 +38,5 @@ function _imagemagick_convert()
         magick "$@"
     else
         convert "$@"
-    fi
-}
-
-#######################################################################################################################
-# Runs ImageMagick's identify functionality: `magick identify` (ImageMagick 7) if available, otherwise `identify`
-# (ImageMagick 6).
-#
-# Usage:
-#   _imagemagick_identify -format '%wx%h\n' input.pdf
-#
-# Arguments:
-#   $@: Arguments passed unchanged to identify
-# Returns:
-#   The exit code of the executed program
-#######################################################################################################################
-function _imagemagick_identify()
-{
-    if command -v magick >/dev/null 2>&1; then
-        magick identify "$@"
-    else
-        identify "$@"
     fi
 }

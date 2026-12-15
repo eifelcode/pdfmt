@@ -42,7 +42,7 @@ function set_up()
 
     # config of the commands that need one
     cat > "${HOME}/.config/pdfmt/stamp_text.conf" <<EOF2
-stamp.text.font.file=${ROOT_DIR}/tests/_data/DejaVuSans-Bold.ttf
+stamp.text.font=Helvetica-Bold
 stamp.text.font.size=22
 stamp.text.font.color="#DC143C"
 EOF2

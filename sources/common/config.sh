@@ -57,6 +57,38 @@ function _config_get_value()
     printf '%s\n' "${value}"
 }
 
+#######################################################################################################################
+# Checks whether a config file contains a key (also with an empty value). Options of this call are not considered.
+#
+# Usage:
+#   if _config_has_key "$file" "stamp.text.font.file"; then ...
+#
+# Arguments:
+#   $1: Config file
+#   $2: Key
+# Returns:
+#   0 if the file contains the key, 1 otherwise (also if the file does not exist)
+#######################################################################################################################
+function _config_has_key()
+{
+    local -r file="${1}"
+    local -r key="${2}"
+
+    [[ -f "${file}" ]] || return 1
+
+    local line line_key
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ "${line}" == *=* ]] || continue
+
+        line_key="${line%%=*}"
+        line_key="${line_key#"${line_key%%[![:space:]]*}"}"
+        line_key="${line_key%"${line_key##*[![:space:]]}"}"
+        [[ "${line_key}" == "${key}" ]] && return 0
+    done < "${file}"
+
+    return 1
+}
+
 function _config_load_scan()
 {
     local -r config_dir="${HOME}/.config/pdfmt"
@@ -104,33 +136,53 @@ function _config_load_stamp_text()
     if [[ ! -f "${config_file}" ]]; then
         mkdir -p "$config_dir"
 
-        local font_file=
-        if [[ "$(uname)" == "Darwin" ]]; then
-            font_file="/System/Library/Fonts/Helvetica.ttc"
-        else
-            font_file="$(find /usr/share/fonts -name "*DejaVuSans-Bold*.ttf" | head -n 1)"
-        fi
-
-
         cat <<EOF > "$config_file"
 # Config for command: stamp text
 # =====================================================================================================================
-# Absolute path to font file
-stamp.text.font.file="${font_file}"
+# Font of the stamp.
+#
+# Only the standard fonts of PDF can be used. Every PDF viewer provides them, so they do not have to be embedded:
+#
+#   Helvetica      Helvetica-Bold   Helvetica-Oblique   Helvetica-BoldOblique
+#   Times-Roman    Times-Bold       Times-Italic        Times-BoldItalic
+#   Courier        Courier-Bold     Courier-Oblique     Courier-BoldOblique
+#
+# TrueType fonts (TTF) and other font files are NOT possible, because they would have to be embedded into the PDF.
+# The text of the stamp can contain the Latin characters of Windows-1252 (e.g. German umlauts, accents, euro sign).
+stamp.text.font=Helvetica-Bold
 
-# Font size for stamp
+# Font size in points
 stamp.text.font.size=22
 
-# Used font color for stamp (ImageMagic compatible value)
+# Font color as #RRGGBB
 stamp.text.font.color="#DC143C"
+
+# Position on the page: topleft, topright, bottomleft, bottomright or center
+stamp.text.position=topright
+
+# Distance of the text to the edges of the page in points (1 point = 1/72 inch = 0.35 mm)
+stamp.text.margin=40
+
+# Dark shadow behind the text: yes or no
+stamp.text.shadow=yes
 
 EOF
     fi
 
     local value=
-    value="$(_config_get_value "$config_file" "stamp.text.font.file")";     export STAMP_TEXT_FONT_FILE="$value"
-    value="$(_config_get_value "$config_file" "stamp.text.font.size")";     export STAMP_TEXT_FONT_SIZE="$value"
-    value="$(_config_get_value "$config_file" "stamp.text.font.color")";    export STAMP_TEXT_FONT_COLOR="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.font" "Helvetica-Bold")";     export STAMP_TEXT_FONT="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.font.size" "22")";            export STAMP_TEXT_FONT_SIZE="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.font.color" "#DC143C")";      export STAMP_TEXT_FONT_COLOR="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.position" "topright")";       export STAMP_TEXT_POSITION="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.margin" "40")";               export STAMP_TEXT_MARGIN="$value"
+    value="$(_config_get_value "$config_file" "stamp.text.shadow" "yes")";              export STAMP_TEXT_SHADOW="$value"
+
+    # config files of earlier versions set a font file, which is not supported anymore (no TrueType fonts)
+    STAMP_TEXT_FONT_FILE_CONFIGURED="no"
+    if _config_has_key "$config_file" "stamp.text.font.file"; then
+        STAMP_TEXT_FONT_FILE_CONFIGURED="yes"
+    fi
+    export STAMP_TEXT_FONT_FILE_CONFIGURED
 }
 
 function _config_load_workflow()

@@ -16,6 +16,12 @@ function tear_down()
     rm -rf -- "${TEST_DIR:-/nonexistent}"
 }
 
+# Prints the characters of one page, sorted and without spaces
+function page_characters()
+{
+    pdftotext -f "${2}" -l "${2}" "${1}" - | tr -d '[:space:]' | fold -w 1 | sort | tr -d '\n'
+}
+
 # Prints the text of every page (the fixtures contain the page number as text) in one line, e.g. "3 1 5".
 function page_texts()
 {
@@ -252,12 +258,19 @@ function test_pdf_overlay()
     local -r input="${ROOT_DIR}/tests/_data/pages.pdf"
     local -r output="${TEST_DIR}/out.pdf"
 
-    # the first page of the overlay file is laid on every page
+    # page 1 of the overlay on page 1, page 2 on page 2, ...: duplex-frontside.pdf has the 4 pages "1 3 5 7"
     _pdf_overlay "${input}" "${ROOT_DIR}/tests/_data/duplex-frontside.pdf" "${output}" || exit_code=$?
     assert_same "0" "${exit_code}"
     assert_same "8" "$(_pdf_get_num_pages "${output}")"
-    assert_contains "1" "$(pdftotext -f 8 -l 8 "${output}" -)"
-    assert_contains "8" "$(pdftotext -f 8 -l 8 "${output}" -)"
+
+    # (the characters of the two texts, sorted, because their order in the extracted text may differ)
+    assert_same "1" "$(page_characters "${output}" 1)"
+    assert_same "23" "$(page_characters "${output}" 2)"
+    assert_same "47" "$(page_characters "${output}" 4)"
+
+    # pages without a counterpart in the overlay stay as they are
+    assert_same "5" "$(pdftotext -f 5 -l 5 "${output}" - | tr -d '[:space:]')"
+    assert_same "8" "$(pdftotext -f 8 -l 8 "${output}" - | tr -d '[:space:]')"
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

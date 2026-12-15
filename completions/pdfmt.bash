@@ -10,8 +10,9 @@ function _pdfmt_completions()
     # Options, which can be anywhere (they are the same as in sources/common/options.sh)
     if [[ "$current" == --* ]]; then
         local options="--force --ocr.language= --ocr.plugin= --scan.device= --scan.mode= --scan.paper.format="
-        options+=" --scan.resolution= --scan.source.adf= --scan.source.flatbed= --stamp.text.font.color="
-        options+=" --stamp.text.font.file= --stamp.text.font.size= --workflow.paths="
+        options+=" --scan.resolution= --scan.source.adf= --scan.source.flatbed= --stamp.text.font="
+        options+=" --stamp.text.font.color= --stamp.text.font.size= --stamp.text.margin= --stamp.text.position="
+        options+=" --stamp.text.shadow= --workflow.paths="
         mapfile -t COMPREPLY < <(compgen -W "$options" -- "$current")
         compopt -o nospace 2>/dev/null || true
         return 0
