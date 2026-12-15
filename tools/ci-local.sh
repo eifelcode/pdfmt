@@ -60,7 +60,8 @@ function main()
                 shellcheck ocrmypdf qpdf jq poppler-utils sane-utils imagemagick >/dev/null
 
             # ImageMagick 6 of older distributions (e.g. Ubuntu 22.04, Linux Mint) forbids reading and writing PDF files
-            # in its policy ("not allowed by the security policy PDF"), which the tests and the scan/stamp commands need.
+            # in its policy ("not allowed by the security policy PDF"). pdfmt itself does not need it, but the generation of the
+            # PDF test data (tools/generate-pdf-image.sh) does.
             if ! convert -size 10x10 xc:white /tmp/policy-check.pdf 2>/dev/null; then
                 echo "WARNING: the ImageMagick policy blocks PDF, relaxing it for this run"
                 sed -i -E "s/rights=\"none\" pattern=\"(PDF|PS|EPS|XPS)\"/rights=\"read|write\" pattern=\"\1\"/" /etc/ImageMagick-*/policy.xml

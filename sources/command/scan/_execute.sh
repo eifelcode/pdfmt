@@ -65,13 +65,15 @@ function _command_scan_execute()
         return 1
     fi
 
-    # The resolution of the scanned PNGs (stored by scanimage, e.g. in pixels per centimeter) is not trusted: the
-    # density is set explicitly so that the PDF pages get the correct size.
-    _imagemagick_convert "$temp_dir"/*.png \
-        -units PixelsPerInch \
-        -density 72 \
-        -compress jpeg \
-        -quality 90% \
-        -page "$SCAN_PAPER_FORMAT" \
-        "$output_file"
+    # The PDF is not written by ImageMagick (its security policy forbids PDF files on many systems): the pages are
+    # converted to JPEG and embedded in a PDF by _pdf_create_from_images. The size of the pages is the paper format,
+    # not the resolution that is stored in the images.
+    local -a images=()
+    local page
+    for page in "$temp_dir"/*.png; do
+        _imagemagick_convert "${page}" -quality 90 "${page%.png}.jpg" || return $?
+        images+=("${page%.png}.jpg")
+    done
+
+    _pdf_create_from_images "${output_file}" "${width}" "${height}" "${images[@]}"
 }

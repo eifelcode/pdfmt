@@ -409,7 +409,7 @@ The required runtime tools are:
 | Program                                                       | Linux         | macOS           | Used for                                        |
 |---------------------------------------------------------------|---------------|-----------------|-------------------------------------------------|
 | [Bash](https://www.gnu.org/software/bash/) >= 4.3             | `bash`        | `bash`          | Running `pdfmt`                                 |
-| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Scanning (images to PDF)                        |
+| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Scanning (converts the scanned images)          |
 | [SANE](https://sane-project.org/)                             | `sane-utils`  | `sane-backends` | Scanning                                        |
 | [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF)              | `ocrmypdf`    | `ocrmypdf`      | OCR operations                                  |
 | [QPDF](https://qpdf.sourceforge.io/) >= 11                    | `qpdf`        | `qpdf`          | PDF page operations and annotations             |
