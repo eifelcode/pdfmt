@@ -1,7 +1,7 @@
 function command_merge_insert()
 {
     if (( $# < 4 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Insert a PDF into another document at a specific page
 
 Usage:

@@ -1,7 +1,7 @@
 function command_remove_odd()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Remove all odd-numbered pages
 
 Usage:

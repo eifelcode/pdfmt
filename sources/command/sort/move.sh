@@ -1,7 +1,7 @@
 function command_sort_move()
 {
     if (( $# < 4 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Move specific pages to a new position within the PDF
 
 Usage:

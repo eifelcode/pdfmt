@@ -1,7 +1,7 @@
 function command_annotation_remove()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Remove annotations from a PDF document
 
 Usage:

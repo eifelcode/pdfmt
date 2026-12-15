@@ -1,7 +1,7 @@
 function command_extract_even()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Extract all even-numbered pages
 
 Usage:

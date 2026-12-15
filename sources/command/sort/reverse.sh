@@ -1,7 +1,7 @@
 function command_sort_reverse()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Reverse the page order of a PDF
 
 Usage:

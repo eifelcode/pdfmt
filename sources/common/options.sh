@@ -12,7 +12,9 @@
 # so pdfmt calls inside of a workflow use them too. Options on the command line win over the environment.
 
 # Switches: options without a value (e.g. --force). A switch is only listed when a command implements it.
-OPTION_FLAGS=()
+OPTION_FLAGS=(
+    force
+)
 
 # Settings of the config files that can be overridden by --<key>=<value>. Every key read by the config functions has to be
 # listed here (a test checks that) and in the Bash completion.
@@ -33,6 +35,7 @@ OPTION_CONFIG_KEYS=(
 
 # Short descriptions of all options (for the help); every option of the lists above needs one (a test checks that)
 declare -gA OPTION_DESCRIPTIONS=()
+OPTION_DESCRIPTIONS["force"]="Overwrite existing output files"
 OPTION_DESCRIPTIONS["ocr.language"]="Language code of the text recognition, e.g. eng"
 OPTION_DESCRIPTIONS["ocr.plugin"]="OCRmyPDF plugin, e.g. ocrmypdf_rapidocr (default: Tesseract)"
 OPTION_DESCRIPTIONS["scan.device"]="Scanner device (see: scanimage -L)"

@@ -1,7 +1,7 @@
 function command_sort_duplex()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Reorder a single PDF containing consecutive front and back scans
 
 Usage:

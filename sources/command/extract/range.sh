@@ -1,7 +1,7 @@
 function command_extract_range()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Extract a specific range of pages (e.g., 1-5) into a new PDF
 
 Usage:

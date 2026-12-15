@@ -1,3 +1,6 @@
+# Files that were checked by _assert_is_file (the input files of the command)
+ASSERTED_FILES=()
+
 #######################################################################################################################
 # Asserts that the given program is installed.
 #
@@ -49,10 +52,15 @@ function _assert_is_file()
         _log_error "${message}"
         return 1
     fi
+
+    # remember the file: with --force an output file is overwritten, but never a file that is read (see
+    # _assert_is_not_file)
+    ASSERTED_FILES+=("${path}")
 }
 
 #######################################################################################################################
-# Asserts whether a given file does not exists.
+# Asserts whether a given file does not exists. With the option --force an existing file is accepted (it will be
+# overwritten), unless it is a file that was checked with _assert_is_file before (an input file).
 #
 # Usage:
 #   _assert_is_not_file "/path/to/file"
@@ -74,8 +82,19 @@ function _assert_is_not_file()
     local -r message="${2:-File already exists: ${path}}"
 
     if [[ -f "$path" ]]; then
-        _log_error "${message}"
-        return 1
+        if ! _option_is_set force; then
+            _log_error "${message}"
+            return 1
+        fi
+
+        # --force: the existing file is overwritten, but not if it is a file that is read by the command
+        local file
+        for file in ${ASSERTED_FILES[@]+"${ASSERTED_FILES[@]}"}; do
+            if [[ "${path}" -ef "${file}" ]]; then
+                _log_error "The output file is also an input file, it can not be overwritten: ${path}"
+                return 1
+            fi
+        done
     fi
 }
 

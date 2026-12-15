@@ -1,7 +1,7 @@
 function command_sort_swap()
 {
     if (( $# < 4 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Swap two specific pages within a PDF
 
 Usage:

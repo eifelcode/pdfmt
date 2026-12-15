@@ -476,6 +476,16 @@ Configuration files are stored below:
 ~/.config/pdfmt/
 ```
 
+### Overwriting existing files
+
+`pdfmt` does not overwrite existing files by default. The option `--force` overwrites existing output files:
+
+```bash
+pdfmt sort reverse input.pdf output.pdf --force
+```
+
+The files that are read by the command are never overwritten, so `pdfmt extract range input.pdf 1-3 input.pdf --force` is rejected with an error. The commands that write files list `--force` in their help.
+
 ### Overriding settings for a single call
 
 Every setting of the configuration files can be overridden for a single call with an option `--<setting>=<value>`. The configuration file stays unchanged.

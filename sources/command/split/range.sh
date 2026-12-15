@@ -1,7 +1,7 @@
 function command_split_range()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Split a PDF into multiple files based on page ranges
 
 Usage:

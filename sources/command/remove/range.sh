@@ -1,7 +1,7 @@
 function command_remove_range()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Remove a specific range of pages (e.g., 1-5)
 
 Usage:

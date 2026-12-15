@@ -1,7 +1,7 @@
 function command_sort_random()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Shuffle the pages of a PDF into a random order
 
 Usage:

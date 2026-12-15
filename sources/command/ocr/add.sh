@@ -1,7 +1,7 @@
 function command_ocr_add()
 {
     if (( $# < 2 )); then
-        _usage $# ocr.language ocr.plugin <<TEXT
+        _usage $# ocr.language ocr.plugin force <<TEXT
 Add an OCR text layer to a PDF document
 
 Usage:

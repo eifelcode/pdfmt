@@ -1,7 +1,7 @@
 function command_merge_duplex()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Interleave two PDFs (front/back scans) into one duplex document
 
 Usage:

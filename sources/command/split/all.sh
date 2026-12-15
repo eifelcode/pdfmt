@@ -1,7 +1,7 @@
 function command_split_all()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Split a PDF into separate files, one for each page
 
 Usage:

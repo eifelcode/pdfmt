@@ -1,7 +1,7 @@
 function command_extract_odd()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Extract all odd-numbered pages
 
 Usage:

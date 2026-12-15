@@ -99,10 +99,28 @@ function test_commands_with_missing_arguments_fail()
 function test_commands_list_their_options()
 {
     local -A options_of=(
-        [command_scan_adf]="scan.device scan.source.adf scan.mode scan.resolution scan.paper.format"
-        [command_scan_flatbed]="scan.device scan.source.flatbed scan.mode scan.resolution scan.paper.format"
-        [command_ocr_add]="ocr.language ocr.plugin"
-        [command_stamp_text]="stamp.text.font.file stamp.text.font.size stamp.text.font.color"
+        [command_annotation_remove]="force"
+        [command_extract_even]="force"
+        [command_extract_odd]="force"
+        [command_extract_range]="force"
+        [command_merge_all]="force"
+        [command_merge_duplex]="force"
+        [command_merge_insert]="force"
+        [command_ocr_add]="ocr.language ocr.plugin force"
+        [command_remove_even]="force"
+        [command_remove_odd]="force"
+        [command_remove_range]="force"
+        [command_scan_adf]="scan.device scan.source.adf scan.mode scan.resolution scan.paper.format force"
+        [command_scan_flatbed]="scan.device scan.source.flatbed scan.mode scan.resolution scan.paper.format force"
+        [command_sort_duplex]="force"
+        [command_sort_move]="force"
+        [command_sort_random]="force"
+        [command_sort_reverse]="force"
+        [command_sort_swap]="force"
+        [command_split_all]="force"
+        [command_split_length]="force"
+        [command_split_range]="force"
+        [command_stamp_text]="stamp.text.font.file stamp.text.font.size stamp.text.font.color force"
         [command_workflow_info]="workflow.paths"
         [command_workflow_run]="workflow.paths"
     )
@@ -119,7 +137,7 @@ function test_commands_list_their_options()
 
         stdout="$("${function_name}" ${arguments[@]+"${arguments[@]}"} 2>/dev/null)"
 
-        listed="$(printf '%s\n' "${stdout}" | sed -n 's/^  --\([A-Za-z0-9.-]*\)=<value>.*/\1/p' | sort | tr '\n' ' ' | sed 's/ $//')"
+        listed="$(printf '%s\n' "${stdout}" | sed -n 's/^  --\([A-Za-z0-9.-]*\)\(=<value>\)\{0,1\}  .*/\1/p' | sort | tr '\n' ' ' | sed 's/ $//')"
         # shellcheck disable=SC2086     # the options are separated by spaces
         expected="$(printf '%s\n' ${options_of[${function_name}]:-} | sort | tr '\n' ' ' | sed 's/ $//')"
 

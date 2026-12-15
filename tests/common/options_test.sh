@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034     # OPTION_FLAGS is used by options.sh
 
+# the switches of pdfmt (set_up replaces them by switches for the tests)
+REAL_OPTION_FLAGS=("${OPTION_FLAGS[@]}")
+
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function set_up()
 {
@@ -259,13 +262,18 @@ function test_options_are_in_the_bash_completion()
     for key in "${OPTION_CONFIG_KEYS[@]}"; do
         assert_contains "--${key}=" "${completion}"
     done
+
+    local flag
+    for flag in "${REAL_OPTION_FLAGS[@]}"; do
+        assert_contains "--${flag} " "${completion}"
+    done
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function test_options_all_options_have_a_description()
 {
     local name
-    for name in "${OPTION_CONFIG_KEYS[@]}"; do
+    for name in "${REAL_OPTION_FLAGS[@]}" "${OPTION_CONFIG_KEYS[@]}"; do
         assert_not_same "" "${OPTION_DESCRIPTIONS[${name}]:-}" "description of ${name}"
     done
 }
@@ -283,11 +291,9 @@ function test_options_describe()
     # nothing without options
     assert_same "" "$(_options_describe)"
 
-    # switches are listed without value (the description of a switch is part of the descriptions)
-    OPTION_DESCRIPTIONS["force"]="Overwrite existing files"
+    # switches are listed without value
     output="$(_options_describe force scan.mode)"
-    unset 'OPTION_DESCRIPTIONS[force]'
-    assert_contains "  --force              Overwrite existing files" "${output}"
+    assert_contains "  --force              Overwrite existing output files" "${output}"
     assert_contains "  --scan.mode=<value>  Scan mode: Lineart, Gray or Color" "${output}"
 
     # unknown options are a programming error

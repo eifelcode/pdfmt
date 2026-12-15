@@ -1,7 +1,7 @@
 function command_merge_all()
 {
     if (( $# < 3 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Combine PDFs into a single document
 
 Usage:

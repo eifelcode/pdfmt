@@ -132,3 +132,27 @@ function test_command_scan_execute_paper_format_option()
     assert_contains "-x 297 -y 420" "$(cat "${TEST_HOME}/scanimage.args")"
     assert_contains "scan.paper.format=A4" "$(cat "${TEST_HOME}/.config/pdfmt/scan.conf")"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_scan_execute_force()
+{
+    local exit_code=0
+    local output
+    local -r output_file="${TEST_HOME}/scan.pdf"
+    echo "old content" > "${output_file}"
+
+    # an existing file is only overwritten with --force
+    output="$(_command_scan_execute adf "${output_file}" 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_contains "File already exists" "${output}"
+    assert_same "old content" "$(cat "${output_file}")"
+
+    exit_code=0
+    PDFMT_OPTIONS=(); PDFMT_OPTIONS["force"]="true"
+    _command_scan_execute adf "${output_file}" || exit_code=$?
+    PDFMT_OPTIONS=()
+
+    assert_same "0" "${exit_code}"
+    assert_same "1" "$(_pdf_get_num_pages "${output_file}")"
+}
+

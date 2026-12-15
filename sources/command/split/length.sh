@@ -1,7 +1,7 @@
 function command_split_length()
 {
     if (( $# < 2 )); then
-        _usage $# <<TEXT
+        _usage $# force <<TEXT
 Split a PDF into chunks of a fixed number of pages
 
 Usage:
