@@ -582,8 +582,10 @@ Available settings include:
 
 | Setting        | Default | Description                                                             |
 |----------------|---------|-------------------------------------------------------------------------|
-| `ocr.language` | `eng`   | Language codes used for OCR text recognition.                           |
+| `ocr.language` | `eng`   | Language code(s) for OCR text recognition, e.g. `eng` or `deu+eng`.     |
 | `ocr.plugin`   | ` `     | The OCRmyPDF engine plugin to be used. If empty Tesseract will be used. |
+
+**Note:** Tesseract can combine several languages with `+` (`ocr.language=deu+eng`). The plugins (RapidOCR, EasyOCR) use only a single language code (`ocr.language=deu`); `pdfmt ocr add` rejects several languages for a plugin with an error message instead of silently recognizing only a part of the text.
 
 **Note:** If a configured plugin like `ocrmypdf_rapidocr` is not installed on the system, `pdfmt ocr add` will exit with a clear error message rather than creating faulty PDFs.
 

@@ -30,7 +30,20 @@ TEXT
     _assert_is_installed ocrmypdf || return $?
     _assert_is_file "${input_file}" || return $?
     _assert_is_not_file "${output_file}" || return $?
-    _assert_matches_regex '^[a-z]{3}$' "${language}" "Invalid language format: ${language}" || return $?
+
+    # Language codes of Tesseract: three letters, optionally with a script (chi_sim, deu_frak). Tesseract can combine
+    # several languages with "+" (deu+eng). The OCRmyPDF plugins (RapidOCR, ...) use only one language code.
+    local -r language_code='[a-z]{3}(_[a-z]+)*'
+    local -r please_check="Please check ~/.config/pdfmt/ocr.conf"
+    if [[ -n "${plugin}" && "${plugin}" != "tesseract" ]]; then
+        if [[ "${language}" == *+* ]]; then
+            _log_error "Several languages ('${language}') can only be used with Tesseract, the plugin '${plugin}' uses a single language code, e.g. deu. ${please_check}"
+            return 1
+        fi
+        _assert_matches_regex "^${language_code}\$" "${language}" "Invalid language format: ${language} (expected a language code like eng, deu or chi_sim). ${please_check}" || return $?
+    else
+        _assert_matches_regex "^${language_code}(\\+${language_code})*\$" "${language}" "Invalid language format: ${language} (expected language codes like eng or chi_sim, several of them joined with +, e.g. deu+eng). ${please_check}" || return $?
+    fi
 
     if [[ -n "${plugin}" ]]; then
         if ! ocrmypdf --plugin "${plugin}" --help &>/dev/null; then

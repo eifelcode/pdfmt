@@ -36,7 +36,7 @@ OPTION_CONFIG_KEYS=(
 # Short descriptions of all options (for the help); every option of the lists above needs one (a test checks that)
 declare -gA OPTION_DESCRIPTIONS=()
 OPTION_DESCRIPTIONS["force"]="Overwrite existing output files"
-OPTION_DESCRIPTIONS["ocr.language"]="Language code of the text recognition, e.g. eng"
+OPTION_DESCRIPTIONS["ocr.language"]="Language code(s) of the text recognition, e.g. eng or deu+eng (several: Tesseract only)"
 OPTION_DESCRIPTIONS["ocr.plugin"]="OCRmyPDF plugin, e.g. ocrmypdf_rapidocr (default: Tesseract)"
 OPTION_DESCRIPTIONS["scan.device"]="Scanner device (see: scanimage -L)"
 OPTION_DESCRIPTIONS["scan.mode"]="Scan mode: Lineart, Gray or Color"

@@ -182,7 +182,9 @@ function _config_load_ocr()
         cat <<EOF > "$config_file"
 # Config for command: ocr
 # =====================================================================================================================
-# Language codes used for OCR text recognition.
+# Language code(s) used for OCR text recognition (three letters, e.g. eng, deu, fra, chi_sim).
+# Tesseract can use several languages at once, joined with +, e.g. deu+eng.
+# The plugins below (RapidOCR, EasyOCR) use only one language code, e.g. deu.
 ocr.language=eng
 
 # Used OCRmyPDF plugin.
