@@ -81,7 +81,8 @@ function test_pdf_create_from_images_xref_offsets()
 
     # every offset of the cross reference table points to its object
     local -a offsets=()
-    mapfile -t offsets < <(awk '/^xref/ {table=1; next} table && $3 == "n" {print $1+0}' "${pdf}")
+    # (LC_ALL=C: the file contains binary data of the images, which awk can not read as characters of an UTF-8 locale)
+    mapfile -t offsets < <(LC_ALL=C awk '/^xref/ {table=1; next} table && $3 == "n" {print $1+0}' "${pdf}")
     assert_same "11" "${#offsets[@]}"
 
     local number=1
@@ -175,4 +176,40 @@ function test_pdf_create_from_images_failures()
 
     # nothing is written if an image can not be used
     assert_file_not_exists "${pdf}"
+}
+
+# Prints a locale with a decimal comma (e.g. German), if one is installed
+function locale_with_decimal_comma()
+{
+    local candidate
+    for candidate in de_DE.UTF-8 de_DE.utf8 fr_FR.UTF-8 fr_FR.utf8; do
+        if [[ "$(LC_ALL="${candidate}" awk 'BEGIN { printf "%.1f", 1.5 }' 2>/dev/null)" == "1,5" ]]; then
+            echo "${candidate}"
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_create_from_images_ignores_the_locale()
+{
+    local locale
+    if ! locale="$(locale_with_decimal_comma)"; then
+        bashunit::skip "No locale with a decimal comma is installed"
+        return
+    fi
+
+    local -r pdf="${TEST_DIR}/out.pdf"
+
+    # with a German locale awk prints decimal commas ("595,276"), which is no number in a PDF
+    assert_same "595.276" "$(LC_ALL="${locale}" _pdf_mm_to_points 210)"
+    assert_same "841.89" "$(LC_ALL="${locale}" _pdf_mm_to_points 297)"
+
+    LC_ALL="${locale}" _pdf_create_from_images "${pdf}" 210 297 "${TEST_DIR}/red.jpg" "${TEST_DIR}/gray.jpg"
+
+    assert_same "" "$(grep -a "MediaBox" "${pdf}" | grep -a -c "," | grep -v "^0$" || true)"
+    assert_same "0" "$(qpdf --check "${pdf}" >/dev/null 2>&1; echo $?)"
+    assert_same "0 0 595.276 841.89 0"$'\n'"0 0 595.276 841.89 0" "$(_pdf_get_page_geometry "${pdf}")"
 }

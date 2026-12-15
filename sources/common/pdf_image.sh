@@ -11,7 +11,8 @@
 #######################################################################################################################
 function _pdf_mm_to_points()
 {
-    awk -v mm="${1}" 'BEGIN {
+    # (LC_ALL=C: with a German locale awk would print a decimal comma, which is no number in a PDF)
+    LC_ALL=C awk -v mm="${1}" 'BEGIN {
         text = sprintf("%.3f", mm * 72 / 25.4)
         sub(/\.?0+$/, "", text)
         print text

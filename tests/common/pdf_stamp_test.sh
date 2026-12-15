@@ -304,3 +304,29 @@ function test_pdf_create_stamp_xref_offsets()
     assert_same "xref" "$(tail -c +$(( $(grep -a -A1 '^startxref' "${stamp}" | tail -n 1) + 1 )) "${stamp}" | head -n 1)"
     assert_same "" "$(qpdf --check "${stamp}" 2>&1 | grep -i "warning" || true)"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_create_stamp_ignores_the_locale()
+{
+    local locale=""
+    local candidate
+    for candidate in de_DE.UTF-8 de_DE.utf8 fr_FR.UTF-8 fr_FR.utf8; do
+        if [[ "$(LC_ALL="${candidate}" awk 'BEGIN { printf "%.1f", 1.5 }' 2>/dev/null)" == "1,5" ]]; then
+            locale="${candidate}"
+            break
+        fi
+    done
+
+    if [[ -z "${locale}" ]]; then
+        bashunit::skip "No locale with a decimal comma is installed"
+        return
+    fi
+
+    local -r stamp="${TEST_DIR}/stamp.pdf"
+
+    # numbers with a decimal point also if the user has a German locale
+    echo "0 0 595.276 841.89 0" | LC_ALL="${locale}" _pdf_create_stamp "${stamp}" Helvetica-Bold 22 "#DC143C" topright 40.5 yes "Paid"
+
+    assert_same "0" "$(grep -a -c -E '[0-9],[0-9]' "${stamp}" || true)"
+    assert_same "0" "$(qpdf --check "${stamp}" >/dev/null 2>&1; echo $?)"
+}
