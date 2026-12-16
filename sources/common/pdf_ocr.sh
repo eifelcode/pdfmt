@@ -1,9 +1,15 @@
 # =====================================================================================================================
 # Removing the text layer that OCRmyPDF and Tesseract put over a scan.
 #
-# Both write the recognized text invisible with a font that has no glyphs: GlyphLessFont. A page that uses this font and
-# no other font therefore contains no other text, and all of its text objects (BT ... ET) can be removed without
-# changing how the page looks. Pages with any other font are never touched.
+# Tesseract and OCRmyPDF up to version 16 write the recognized text invisible with a font that has no glyphs:
+# GlyphLessFont. A page that uses this font and no other font therefore contains no other text, and all of its text
+# objects (BT ... ET) can be removed without changing how the page looks.
+#
+# OCRmyPDF 17 uses real fonts (NotoSans, Occulta) and makes the text invisible with the text render mode 3 ("3 Tr").
+# Such a font can also be the font of normal text, so here text is only removed from content in which all text is
+# invisible.
+#
+# Pages with any other font are never touched.
 #
 # Where the text is stored differs: OCRmyPDF writes a form XObject, with the conversion to PDF/A (the default) the text
 # is part of the content of the page. So the content of the pages and of their forms is checked.
@@ -67,13 +73,14 @@ function _pdf_ocr_has_annotations()
 }
 
 #######################################################################################################################
-# Prints the references of the content streams (of the pages and of their forms) of all pages that use GlyphLessFont
-# and no other font.
+# Prints the references of the content streams (of the pages and of their forms) of all pages that use only fonts of
+# an OCR text layer. If GlyphLessFont is not the only font, the reference is followed by "invisible": text may only be
+# removed from such a stream if all of it is invisible.
 #
 # Arguments:
 #   $1: Structure of the PDF file (qpdf --json=2 --json-key=qpdf)
 # Outputs:
-#   One reference per line, e.g. "12 0 R"
+#   One reference per line, e.g. "12 0 R" or "13 0 R invisible"
 #######################################################################################################################
 function _pdf_ocr_streams()
 {
@@ -94,8 +101,10 @@ function _pdf_ocr_streams()
             | . as $page
             | [ forms(0) ] as $forms
             | [ fonts, ($forms[] | resolve | fonts) ] as $fonts
-            | select(($fonts | length) > 0 and all($fonts[]; test("^/([A-Z]{6}\\+)?GlyphLessFont$")))
-            | (.["/Contents"] // empty | resolve | if type == "array" then .[] else $page["/Contents"] end), $forms[]
+            | select(($fonts | length) > 0 and all($fonts[]; test("^/([A-Z]{6}\\+)?(GlyphLessFont|Occulta|NotoSans.*)$")))
+            | (if all($fonts[]; test("GlyphLessFont$")) then "" else " invisible" end) as $kind
+            | ((.["/Contents"] // empty | resolve | if type == "array" then .[] else $page["/Contents"] end), $forms[])
+            | . + $kind
           ] | unique[]' "${1}"
 }
 
@@ -105,17 +114,32 @@ function _pdf_ocr_streams()
 #
 # Arguments:
 #   $1: File with the decoded content stream
+#   $2: "invisible" to remove the text only if all of it is invisible (optional)
 # Returns:
 #   0 if text objects were removed
 #   3 if the stream contains something unexpected (an inline image, a text object without end)
 #   4 if the stream contains no text objects
+#   5 if the stream contains visible text and only invisible text should be removed
 #######################################################################################################################
 function _pdf_ocr_strip_text_objects()
 {
-    od -An -v -tu1 "${1}" | LC_ALL=C awk '
+    local invisible_only=0
+    [[ "${2:-}" != "invisible" ]] || invisible_only=1
+
+    od -An -v -tu1 "${1}" | LC_ALL=C awk -v invisible_only="${invisible_only}" '
         function is_delimiter(c) {
             return c == 0 || c == 9 || c == 10 || c == 12 || c == 13 || c == 32 \
                 || c == 37 || c == 40 || c == 41 || c == 47 || c == 60 || c == 62 || c == 91 || c == 93
+        }
+        function is_operator(i, length_of_operator) {
+            return (i == 0 || is_delimiter(byte[i - 1])) \
+                && (i + length_of_operator >= n || is_delimiter(byte[i + length_of_operator]))
+        }
+        # the text render mode that is set by the operator Tr at position i, -1 if it can not be read
+        function render_mode(i,    j) {
+            for (j = i - 1; j > 0 && is_delimiter(byte[j]); j--);
+            if (byte[j] < 48 || byte[j] > 55 || (j > 0 && !is_delimiter(byte[j - 1]))) return -1
+            return byte[j] - 48
         }
         function keep(from, to,    k) {
             for (k = from; k < to; k++) printf "\\0%03o", byte[k]
@@ -123,6 +147,8 @@ function _pdf_ocr_strip_text_objects()
         { for (f = 1; f <= NF; f++) byte[n++] = $f + 0 }
         END {
             start = 0
+            mode = 0
+            saved = 0
             for (i = 0; i < n; i++) {
                 c = byte[i]
 
@@ -142,8 +168,18 @@ function _pdf_ocr_strip_text_objects()
                 }
                 if (c == 60 && byte[i + 1] != 60) { while (i < n && byte[i] != 62) i++; continue }
 
+                # operators that change or use the render mode: q, Q, Tr and the ones that show text (Tj, TJ, quotes)
+                if (invisible_only) {
+                    if (c == 113 && is_operator(i, 1)) { modes[saved++] = mode; continue }
+                    if (c == 81 && is_operator(i, 1)) { if (saved > 0) mode = modes[--saved]; continue }
+                    if (c == 84 && byte[i + 1] == 114 && is_operator(i, 2)) { mode = render_mode(i); i++; continue }
+                    shows = (c == 84 && (byte[i + 1] == 106 || byte[i + 1] == 74) && is_operator(i, 2)) \
+                        || ((c == 39 || c == 34) && is_operator(i, 1))
+                    if (shows && mode != 3) { failed = 1; exit 5 }
+                }
+
                 # operators with two letters: BI, BT, ET
-                if (!(i == 0 || is_delimiter(byte[i - 1])) || !(i + 2 >= n || is_delimiter(byte[i + 2]))) continue
+                if (!is_operator(i, 2)) continue
                 if (c == 66 && byte[i + 1] == 73) { failed = 1; exit 3 }
                 if (c == 66 && byte[i + 1] == 84 && !inside) {
                     keep(start, i); printf "\\0012"
@@ -194,10 +230,10 @@ function _pdf_ocr_remove()
 
     : > "${objects_file}"
 
-    local reference object generation escaped exit_code
-    while read -r reference; do
-        [[ -n "${reference}" ]] || continue
-        read -r object generation _ <<< "${reference}"
+    local object generation kind reference escaped exit_code
+    while read -r object generation _ kind; do
+        [[ -n "${object}" ]] || continue
+        reference="${object} ${generation} R"
 
         _qpdf_run "--show-object=${object},${generation}" --filtered-stream-data "${input_file}" > "${stream_file}" || {
             _log_error "Failed to read the content of '${input_file}'"
@@ -205,11 +241,12 @@ function _pdf_ocr_remove()
         }
 
         exit_code=0
-        escaped="$(_pdf_ocr_strip_text_objects "${stream_file}")" || exit_code=$?
+        escaped="$(_pdf_ocr_strip_text_objects "${stream_file}" "${kind}")" || exit_code=$?
 
-        case "${exit_code}" in
-            0) ;;
-            4) continue ;;
+        # Content with a font that can also be used for normal text is left alone if there is any doubt.
+        case "${kind}:${exit_code}" in
+            *:0) ;;
+            *:4 | invisible:3 | invisible:5) continue ;;
             *)
                 _log_error "The OCR text layer of '${input_file}' has an unexpected format and can not be removed safely"
                 return 1

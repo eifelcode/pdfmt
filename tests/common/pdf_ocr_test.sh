@@ -25,7 +25,7 @@ function strip_content()
 {
     printf '%b' "$1" > content
     local escaped
-    escaped="$(_pdf_ocr_strip_text_objects content)" || return $?
+    escaped="$(_pdf_ocr_strip_text_objects content "${2:-}")" || return $?
     printf '%b' "${escaped}" | tr -s '[:space:]' ' '
 }
 
@@ -76,6 +76,29 @@ function test_pdf_ocr_strip_text_objects_exit_codes()
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_ocr_strip_text_objects_only_invisible()
+{
+    assert_same "q Q /Im0 Do" "$(strip_content 'q BT 3 Tr (x) Tj [(y)] TJ (z) \047 1 2 (w) " ET Q /Im0 Do' invisible)"
+    assert_same "a b c" "$(strip_content 'a BT 3 Tr (x)Tj ET b BT (y)Tj ET c' invisible)"
+    assert_same "a q Q b" "$(strip_content 'a BT 3 Tr ET q Q BT (x)Tj ET b' invisible)"
+
+    local content exit_code
+    for content in \
+        'BT (x) Tj ET' \
+        'BT 0 Tr (x) Tj ET' \
+        'BT 3 Tr (x) Tj 0 Tr (y) Tj ET' \
+        'BT 3 Tr (x) Tj ET BT 2 Tr [(y)] TJ ET' \
+        'q BT 3 Tr ET Q BT (x) Tj ET' \
+        'BT 3 Tr ET BT 13 Tr (x) Tj ET' \
+        'BT (x) \047 ET' \
+        'BT 1 2 (x) " ET'; do
+        exit_code=0
+        strip_content "${content}" invisible > /dev/null || exit_code=$?
+        assert_same "5" "${exit_code}" "${content}"
+    done
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function test_pdf_ocr_streams()
 {
     cat > structure.json <<'JSON'
@@ -87,6 +110,10 @@ function test_pdf_ocr_streams()
   "obj:5 0 R": { "value": { "/XObject": { "/OCR": "30 0 R", "/Im0": "31 0 R" } } },
   "obj:6 0 R": { "value": { "/Type": "/Page", "/Contents": "14 0 R", "/Resources": {} } },
   "obj:7 0 R": { "value": { "/Type": "/Page", "/Contents": "40 0 R", "/Resources": { "/Font": { "/F1": "22 0 R" } } } },
+  "obj:8 0 R": { "value": { "/Type": "/Page", "/Contents": "15 0 R", "/Resources": { "/Font": { "/F1": "23 0 R", "/F2": "24 0 R" } } } },
+  "obj:9 0 R": { "value": { "/Type": "/Page", "/Contents": "16 0 R", "/Resources": { "/Font": { "/F1": "23 0 R", "/F2": "21 0 R" } } } },
+  "obj:23 0 R": { "value": { "/BaseFont": "/MPDFAA+NotoSans" } },
+  "obj:24 0 R": { "value": { "/BaseFont": "/MPDFAB+Occulta" } },
   "obj:20 0 R": { "value": { "/BaseFont": "/GlyphLessFont" } },
   "obj:21 0 R": { "value": { "/BaseFont": "/Helvetica" } },
   "obj:22 0 R": { "value": { "/BaseFont": "/SRXIVW+GlyphLessFont" } },
@@ -97,8 +124,9 @@ function test_pdf_ocr_streams()
 JSON
 
     # page 1: only GlyphLessFont / 2: other font / 3: both fonts / 4: GlyphLessFont in a form / 6: no font /
-    # 7: subset of GlyphLessFont, the contents are an indirect array
-    local -r expected=$'10 0 R\n13 0 R\n30 0 R\n41 0 R\n42 0 R'
+    # 7: subset of GlyphLessFont, the contents are an indirect array / 8: the fonts of OCRmyPDF 17 /
+    # 9: a font of OCRmyPDF 17 and another font
+    local -r expected=$'10 0 R\n13 0 R\n15 0 R invisible\n30 0 R\n41 0 R\n42 0 R'
     assert_same "${expected}" "$(_pdf_ocr_streams structure.json)"
 }
 
@@ -158,6 +186,41 @@ function test_pdf_ocr_remove_keeps_other_text()
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_ocr_remove_fonts_of_ocrmypdf_17()
+{
+    # Independent of the installed version of OCRmyPDF: a page with NotoSans, once with invisible and once with visible
+    # text
+    local mode content
+    for mode in 3 0; do
+        rm -f in.pdf out.pdf
+        content="$(printf 'BT %s Tr /F1 24 Tf 100 100 Td (Scanned) Tj ET' "${mode}" | base64 | tr -d '\n')"
+        jq -n --arg content "${content}" '{ qpdf: [
+            { jsonversion: 2, pdfversion: "1.7", pushedinheritedpageresources: false, calledgetallpages: false, maxobjectid: 5 },
+            {
+                "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R" } },
+                "obj:2 0 R": { value: { "/Type": "/Pages", "/Count": 1, "/Kids": [ "3 0 R" ] } },
+                "obj:3 0 R": { value: {
+                    "/Type": "/Page", "/Parent": "2 0 R", "/MediaBox": [ 0, 0, 595, 842 ], "/Contents": "4 0 R",
+                    "/Resources": { "/Font": { "/F1": "5 0 R" } } } },
+                "obj:4 0 R": { stream: { dict: {}, data: $content } },
+                "obj:5 0 R": { value: { "/Type": "/Font", "/Subtype": "/Type1", "/BaseFont": "/MPDFAA+NotoSans" } },
+                trailer: { value: { "/Root": "1 0 R" } }
+            } ] }' > in.json
+        qpdf --json-input in.json in.pdf
+
+        _pdf_ocr_remove in.pdf out.pdf
+
+        if [[ "${mode}" == 3 ]]; then
+            assert_same "1" "${PDF_OCR_REMOVED}"
+            assert_not_contains "Tj" "$(qpdf --qdf --object-streams=disable out.pdf - | LC_ALL=C tr -cd '[:print:]')"
+        else
+            assert_same "0" "${PDF_OCR_REMOVED}"
+            assert_file_not_exists out.pdf
+        fi
+    done
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function test_pdf_ocr_remove_nothing_to_remove()
 {
     local file
@@ -172,12 +235,16 @@ function test_pdf_ocr_remove_nothing_to_remove()
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 function test_pdf_ocr_remove_unexpected_content()
 {
-    create_ocr_pdf ocr.pdf --output-type pdf
-
+    # a stream of a page with GlyphLessFont, independent of the font that the installed OCRmyPDF uses
+    function _pdf_ocr_streams()
+    {
+        jq -r 'first(.qpdf[1][] | .value? | objects | select(.["/Type"] == "/Page") | .["/Contents"]
+            | if type == "array" then .[0] else . end)' "$1"
+    }
     function _pdf_ocr_strip_text_objects() { return 3; }
 
     local exit_code=0 output
-    output="$(_pdf_ocr_remove ocr.pdf out.pdf 2>&1)" || exit_code=$?
+    output="$(_pdf_ocr_remove "${ROOT_DIR}/tests/_data/no-ocr.pdf" out.pdf 2>&1)" || exit_code=$?
 
     assert_same "1" "${exit_code}"
     assert_contains "can not be removed safely" "${output}"
