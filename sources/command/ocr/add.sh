@@ -45,7 +45,8 @@ TEXT
         _assert_matches_regex "^${language_code}(\\+${language_code})*\$" "${language}" "Invalid language format: ${language} (expected language codes like eng or chi_sim, several of them joined with +, e.g. deu+eng). ${please_check}" || return $?
     fi
 
-    if [[ -n "${plugin}" ]]; then
+    # Tesseract is built into OCRmyPDF, it is no plugin that could be checked (or passed with --plugin)
+    if [[ -n "${plugin}" && "${plugin}" != "tesseract" ]]; then
         if ! ocrmypdf --plugin "${plugin}" --help &>/dev/null; then
             _log_error "OCRmyPDF plugin is not installed or invalid: '${plugin}'" >&2
             return 1

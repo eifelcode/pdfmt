@@ -70,6 +70,11 @@ function create_fake_ocrmypdf()
     mkdir -p "${TEST_DIR}/bin"
     cat > "${TEST_DIR}/bin/ocrmypdf" <<EOF2
 #!/bin/bash
+# Tesseract is built into OCRmyPDF, there is no plugin with this name
+if [[ " \$* " == *" --plugin tesseract "* ]]; then
+    exit 1
+fi
+
 # the check whether a plugin is installed
 for argument in "\$@"; do
     if [[ "\${argument}" == "--help" ]]; then
