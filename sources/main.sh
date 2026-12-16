@@ -36,6 +36,7 @@ function main()
         merge) command_merge "$@" ;;
         ocr) command_ocr "$@" ;;
         remove) command_remove "$@" ;;
+        rotate) command_rotate "$@" ;;
         scan) command_scan "$@" ;;
         sort) command_sort "$@" ;;
         split) command_split "$@" ;;

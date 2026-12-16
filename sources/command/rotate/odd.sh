@@ -1,0 +1,43 @@
+function command_rotate_odd()
+{
+    if (( $# < 3 )); then
+        _usage $# force <<TEXT
+Rotate all odd-numbered pages
+
+Usage:
+  pdfmt rotate odd <input file> <angle> <output file>
+
+The angle is 90, 180 or 270 (clockwise) or -90, -180, -270 (counterclockwise).
+
+Examples:
+  pdfmt rotate odd input.pdf 180 output.pdf
+
+TEXT
+        return $?
+    fi
+
+
+    # Load
+    # -----------------------------------------------------------------------------------------------------------------
+    local -r input_file="${1:-}"
+    local -r angle="${2:-}"
+    local -r output_file="${3:-}"
+
+
+    # Validate
+    # -----------------------------------------------------------------------------------------------------------------
+    _assert_is_file "${input_file}" || return $?
+    _assert_is_not_file "${output_file}" || return $?
+    _pdf_assert_rotation_angle "${angle}" || return $?
+
+
+    # Handle
+    # -----------------------------------------------------------------------------------------------------------------
+    local num_pages
+    num_pages="$(_pdf_get_num_pages "${input_file}")" || return $?
+
+    local -a pages=()
+    mapfile -t pages < <(seq 1 2 "${num_pages}")
+
+    _pdf_rotate_pages "${input_file}" "${output_file}" "${angle}" "${pages[@]}"
+}

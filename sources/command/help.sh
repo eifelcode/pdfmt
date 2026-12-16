@@ -15,6 +15,7 @@ Core Commands:
   merge         Combine PDFs into a single document
   ocr           OCR operations for PDF files
   remove        Delete specific pages from a PDF
+  rotate        Rotate pages of a PDF
   scan          Create PDFs directly from a scanner
   split         Split a PDF into multiple files
   sort          Reorder pages within a PDF

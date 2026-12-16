@@ -309,3 +309,35 @@ function test_pdf_split_pages_failure()
     assert_not_same "0" "${exit_code}"
     assert_same "" "$(ls -A "${output_dir}")"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_assert_rotation_angle()
+{
+    local angle exit_code
+
+    for angle in 90 180 270 -90 -180 -270; do
+        exit_code=0
+        _pdf_assert_rotation_angle "${angle}" || exit_code=$?
+        assert_same "0" "${exit_code}" "angle '${angle}'"
+    done
+
+    for angle in "" 0 45 360 +90 abc 900; do
+        exit_code=0
+        _pdf_assert_rotation_angle "${angle}" 2>/dev/null || exit_code=$?
+        assert_same "1" "${exit_code}" "angle '${angle}'"
+    done
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_rotate_pages()
+{
+    local -r dir="$(mktemp -d)"
+
+    # page 3 is given twice, but rotated once
+    _pdf_rotate_pages "${ROOT_DIR}/tests/_data/pages.pdf" "${dir}/out.pdf" 90 3 1 3
+    local -r rotations="$(_pdf_get_page_geometry "${dir}/out.pdf" | awk '{ print $5 }' | tr '\n' ' ')"
+
+    rm -rf -- "${dir}"
+
+    assert_same "90 0 90 0 0 0 0 0 " "${rotations}"
+}

@@ -20,7 +20,7 @@ function _pdfmt_completions()
 
     # Level 1: Main commands
     if [[ "$COMP_CWORD" -eq 1 ]]; then
-        local commands="annotation extract merge ocr remove scan sort split stamp version workflow help"
+        local commands="annotation extract merge ocr remove rotate scan sort split stamp version workflow help"
         mapfile -t COMPREPLY < <(compgen -W "$commands" -- "$current")
         return 0
     fi
@@ -33,6 +33,7 @@ function _pdfmt_completions()
             merge)      mapfile -t COMPREPLY < <(compgen -W "all duplex insert help" -- "$current") ;;
             ocr)        mapfile -t COMPREPLY < <(compgen -W "add exists remove show help" -- "$current") ;;
             remove)     mapfile -t COMPREPLY < <(compgen -W "even odd range help" -- "$current") ;;
+            rotate)     mapfile -t COMPREPLY < <(compgen -W "all even odd range help" -- "$current") ;;
             scan)       mapfile -t COMPREPLY < <(compgen -W "adf flatbed help" -- "$current") ;;
             sort)       mapfile -t COMPREPLY < <(compgen -W "duplex move random reverse swap help" -- "$current") ;;
             split)      mapfile -t COMPREPLY < <(compgen -W "all length range help" -- "$current") ;;

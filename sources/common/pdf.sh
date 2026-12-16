@@ -230,3 +230,54 @@ function _pdf_parse_ranges()
 
     echo "${parsed_pages[@]}"
 }
+
+#######################################################################################################################
+# Asserts that the given value is a supported rotation angle: 90, 180, 270 (clockwise) or -90, -180, -270
+# (counterclockwise).
+#
+# Usage:
+#   _pdf_assert_rotation_angle "-90"
+#
+# Arguments:
+#   $1: The angle
+# Outputs:
+#   Outputs a message to STDERR if the assertion fails
+# Returns:
+#   0 on success, 1 on failure
+#######################################################################################################################
+function _pdf_assert_rotation_angle()
+{
+    _assert_matches_regex '^-?(90|180|270)$' "${1:-}" \
+        "Invalid angle '${1:-}'. Allowed are 90, 180, 270 (clockwise) and -90, -180, -270 (counterclockwise)."
+}
+
+#######################################################################################################################
+# Creates a copy of a PDF file in which the given pages are rotated. The angle is added to the current rotation of a
+# page. A page that is given several times is rotated once (qpdf would rotate it once per occurrence).
+#
+# Usage:
+#   _pdf_rotate_pages "in.pdf" "out.pdf" "-90" 1 3 5
+#
+# Arguments:
+#   $1: Input file
+#   $2: Output file
+#   $3: Angle, see _pdf_assert_rotation_angle
+#   $@: Page numbers
+# Returns:
+#   0 on success, otherwise the exit code of qpdf
+#######################################################################################################################
+function _pdf_rotate_pages()
+{
+    local -r input_file="${1}"
+    local -r output_file="${2}"
+    local angle="${3}"
+    shift 3
+
+    # without a sign qpdf sets the rotation instead of adding to it
+    [[ "${angle}" == -* ]] || angle="+${angle}"
+
+    local pages
+    pages="$(printf '%s\n' "$@" | sort -n -u | tr '\n' ',')"
+
+    _qpdf_run "${input_file}" "--rotate=${angle}:${pages%,}" -- "${output_file}"
+}

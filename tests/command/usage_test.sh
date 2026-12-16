@@ -18,6 +18,10 @@ COMMANDS=(
     command_remove_even:2
     command_remove_odd:2
     command_remove_range:3
+    command_rotate_all:3
+    command_rotate_even:3
+    command_rotate_odd:3
+    command_rotate_range:4
     command_sort_duplex:2
     command_sort_move:4
     command_sort_random:2
@@ -110,6 +114,10 @@ function test_commands_list_their_options()
         [command_remove_even]="force"
         [command_remove_odd]="force"
         [command_remove_range]="force"
+        [command_rotate_all]="force"
+        [command_rotate_even]="force"
+        [command_rotate_odd]="force"
+        [command_rotate_range]="force"
         [command_scan_adf]="scan.device scan.source.adf scan.mode scan.resolution scan.paper.format force"
         [command_scan_flatbed]="scan.device scan.source.flatbed scan.mode scan.resolution scan.paper.format force"
         [command_sort_duplex]="force"

@@ -79,6 +79,13 @@ pdfmt extract range document.pdf 1-3,7,10-12 extracted.pdf
 pdfmt remove range document.pdf 5,8-10 cleaned.pdf
 ```
 
+### Rotate pages
+
+```bash
+pdfmt rotate all document.pdf 90 rotated.pdf
+pdfmt rotate range document.pdf 2,5-7 -90 rotated.pdf
+```
+
 ### Reorder pages
 
 ```bash
@@ -325,6 +332,7 @@ chmod +x ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 | **Merge PDFs**     | Merge documents, interleave duplex scans, insert documents       |
 | **OCR PDFs**       | Execute OCR operations on PDF files                              |
 | **Remove pages**   | Remove even pages, odd pages, or arbitrary ranges                |
+| **Rotate pages**   | Rotate all pages, even pages, odd pages, or arbitrary ranges     |
 | **Scan documents** | Scan using an ADF or flatbed scanner                             |
 | **Sort pages**     | Reverse, shuffle, swap, move and handle duplex page orders       |
 | **Split PDFs**     | Split into individual pages, fixed-size chunks, or custom ranges |
@@ -374,6 +382,11 @@ Below is a quick overview of all available commands. To get detailed usage instr
 |                | `remove help`       | Help of category *Remove*                                          |
 |                | `remove odd`        | Remove all odd-numbered pages                                      |
 |                | `remove range`      | Remove a specific range of pages (e.g., 1-5)                       |
+| **Rotate**     | `rotate all`        | Rotate all pages                                                   |
+|                | `rotate even`       | Rotate all even-numbered pages                                     |
+|                | `rotate help`       | Help of category *Rotate*                                          |
+|                | `rotate odd`        | Rotate all odd-numbered pages                                      |
+|                | `rotate range`      | Rotate a specific range of pages (e.g., 1-5)                       |
 | **Scan**       | `scan adf`          | Scan documents from ADF (automatic document feeder) into a new PDF |
 |                | `scan flatbed`      | Scan documents from flatbed scanner into a new PDF                 |
 |                | `scan help`         | Help of category *Scan*                                            |
