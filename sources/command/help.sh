@@ -17,6 +17,7 @@ Core Commands:
   remove        Delete specific pages from a PDF
   rotate        Rotate pages of a PDF
   scan          Create PDFs directly from a scanner
+  security      Manage passwords and permissions of a PDF
   split         Split a PDF into multiple files
   sort          Reorder pages within a PDF
   stamp         Add custom overlays (like dates, status marks) to your PDFs

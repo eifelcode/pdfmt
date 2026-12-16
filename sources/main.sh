@@ -38,6 +38,7 @@ function main()
         remove) command_remove "$@" ;;
         rotate) command_rotate "$@" ;;
         scan) command_scan "$@" ;;
+        security) command_security "$@" ;;
         sort) command_sort "$@" ;;
         split) command_split "$@" ;;
         stamp) command_stamp "$@" ;;

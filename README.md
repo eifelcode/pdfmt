@@ -86,6 +86,14 @@ pdfmt rotate all document.pdf 90 rotated.pdf
 pdfmt rotate range document.pdf 2,5-7 -90 rotated.pdf
 ```
 
+### Passwords and permissions
+
+```bash
+pdfmt security show document.pdf
+pdfmt security remove protected.pdf free.pdf
+pdfmt security set document.pdf locked.pdf print,copy --ask
+```
+
 ### Reorder pages
 
 ```bash
@@ -334,6 +342,7 @@ chmod +x ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 | **Remove pages**   | Remove even pages, odd pages, or arbitrary ranges                |
 | **Rotate pages**   | Rotate all pages, even pages, odd pages, or arbitrary ranges     |
 | **Scan documents** | Scan using an ADF or flatbed scanner                             |
+| **Secure PDFs**    | Show, set and remove passwords and permissions                   |
 | **Sort pages**     | Reverse, shuffle, swap, move and handle duplex page orders       |
 | **Split PDFs**     | Split into individual pages, fixed-size chunks, or custom ranges |
 | **Stamp PDFs**     | Add custom text stamps                                           |
@@ -390,6 +399,10 @@ Below is a quick overview of all available commands. To get detailed usage instr
 | **Scan**       | `scan adf`          | Scan documents from ADF (automatic document feeder) into a new PDF |
 |                | `scan flatbed`      | Scan documents from flatbed scanner into a new PDF                 |
 |                | `scan help`         | Help of category *Scan*                                            |
+| **Security**   | `security help`     | Help of category *Security*                                        |
+|                | `security remove`   | Remove all passwords and restrictions                              |
+|                | `security set`      | Set the passwords and permissions                                  |
+|                | `security show`     | Show the encryption and the permissions                            |
 | **Sort**       | `sort duplex`       | Reorder a single PDF containing consecutive front and back scans   |
 |                | `sort help`         | Help of category *Sort*                                            |
 |                | `sort move`         | Move specific pages to a new position within the PDF               |
@@ -524,9 +537,25 @@ The same works for workflows: all `pdfmt` calls of a workflow use the password o
 **The protection stays.** Files created from a protected document get the same passwords and the same permissions (e.g. "printing not allowed"), also PDF files that only restrict permissions and open without a password. Note:
 
 - Merging fails if the input files are protected differently. A protected and an unprotected file can be merged, the result is protected.
-- `pdfmt` only writes AES-256 encryption. Files with older encryption (RC4, AES-128) can be read (`ocr show`, `annotation list`, ...), but no new files are created from them.
+- `pdfmt` only writes AES-256 encryption. Files with older encryption (RC4, AES-128) can be read (`ocr show`, `annotation list`, ...), but no new files are created from them. Remove the old encryption with `pdfmt security remove` or replace it with `pdfmt security set` first.
 - While a command runs, a decrypted copy exists in a private temporary directory. It is removed when the command ends.
 - `pdfmt ocr exists` exits with code `2` if the file can not be opened (`1` means that the file has no text).
+
+### Setting passwords and permissions
+
+A PDF can have two passwords: the **user password** is needed to open the file, the **owner password** protects the permissions. `pdfmt security set` always describes the complete new state of the file: the owner password is required, the user password is optional, and the last argument lists what is allowed (`print`, `copy`, `modify`, `annotate`, `form`, `assemble`, or `all` / `none`).
+
+```bash
+# opens without a password, only printing and copying is allowed
+pdfmt security set input.pdf output.pdf print,copy --ask
+
+# needs a password to open
+pdfmt security set input.pdf output.pdf all --owner-password-file=owner.txt --user-password-file=user.txt
+```
+
+`--ask` asks for the new passwords in the terminal. For scripts, use the password files or the environment variables `PDFMT_OWNER_PASSWORD` and `PDFMT_USER_PASSWORD`. The password to open the input file is given as usual (prompt, `--password-file` or `PDFMT_PASSWORD`).
+
+`pdfmt security remove` removes all passwords and restrictions. Any password that opens the file is sufficient; files that only restrict permissions need none.
 
 ### Overriding settings for a single call
 

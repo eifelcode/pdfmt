@@ -13,6 +13,7 @@
 
 # Switches: options without a value (e.g. --force). A switch is only listed when a command implements it.
 OPTION_FLAGS=(
+    ask
     force
 )
 
@@ -38,11 +39,16 @@ OPTION_CONFIG_KEYS=(
 
 # Options with a value that are no settings of the config files (e.g. --password-file=<file>)
 OPTION_VALUES=(
+    owner-password-file
     password-file
+    user-password-file
 )
 
 # Short descriptions of all options (for the help); every option of the lists above needs one (a test checks that)
 declare -gA OPTION_DESCRIPTIONS=()
+OPTION_DESCRIPTIONS["ask"]="Ask for the new passwords in the terminal"
+OPTION_DESCRIPTIONS["owner-password-file"]="File with the new owner password (alternative: PDFMT_OWNER_PASSWORD)"
+OPTION_DESCRIPTIONS["user-password-file"]="File with the new user password to open the file (alternative: PDFMT_USER_PASSWORD)"
 OPTION_DESCRIPTIONS["force"]="Overwrite existing output files"
 OPTION_DESCRIPTIONS["password-file"]="File with the password of protected input files (alternative: PDFMT_PASSWORD)"
 OPTION_DESCRIPTIONS["ocr.language"]="Language code(s) of the text recognition, e.g. eng or deu+eng (several: Tesseract only)"

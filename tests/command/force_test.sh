@@ -17,6 +17,8 @@ COMMANDS=(
     "command_rotate_even|PAGES 90 out.pdf|out.pdf"
     "command_rotate_odd|PAGES 90 out.pdf|out.pdf"
     "command_rotate_range|PAGES 1-3 90 out.pdf|out.pdf"
+    "command_security_remove|PAGES out.pdf|out.pdf"
+    "command_security_set|PAGES out.pdf print|out.pdf"
     "command_sort_duplex|PAGES out.pdf|out.pdf"
     "command_sort_move|PAGES 1-2 5 out.pdf|out.pdf"
     "command_sort_random|PAGES out.pdf|out.pdf"
@@ -53,6 +55,9 @@ EOF2
 
     ASSERTED_FILES=()
     PDFMT_OPTIONS=()
+
+    # the new password of "security set"
+    export PDFMT_OWNER_PASSWORD="owner"
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -60,6 +65,7 @@ function tear_down()
 {
     PDFMT_OPTIONS=()
     ASSERTED_FILES=()
+    unset PDFMT_OWNER_PASSWORD
 
     rm -rf -- "${TEST_HOME}"
 }

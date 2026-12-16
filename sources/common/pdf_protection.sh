@@ -93,8 +93,19 @@ function _pdf_password_can_prompt()
 #######################################################################################################################
 function _pdf_password_prompt()
 {
+    _pdf_password_prompt_text "Password for ${1}: "
+}
+
+#######################################################################################################################
+# Asks the user for a password with the given text and prints the password. The input is not shown.
+#
+# Arguments:
+#   $1: The text of the prompt
+#######################################################################################################################
+function _pdf_password_prompt_text()
+{
     local password=""
-    IFS= read -r -s -p "Password for ${1}: " password < "${PDF_TTY}" || return 1
+    IFS= read -r -s -p "${1}" password < "${PDF_TTY}" || return 1
     printf '\n' >&2
 
     printf '%s\n' "${password}"
@@ -263,7 +274,7 @@ function _pdf_open_inputs()
 
             # revision 5 and 6 are AES-256
             if ! grep -q -E '^R = [56]$' <<< "${description}"; then
-                _log_error "'${file}' uses outdated encryption. pdfmt only writes PDF files with AES-256 and will not create a new file with the old encryption."
+                _log_error "'${file}' uses outdated encryption. pdfmt only writes PDF files with AES-256 and will not create a new file with the old encryption. Remove it with 'pdfmt security remove' or replace it with 'pdfmt security set'."
                 return 1
             fi
 
@@ -419,6 +430,24 @@ function _pdf_output_split()
 #######################################################################################################################
 function _pdf_password_prepare_workflow()
 {
+    # the files with the new passwords of "security set": like --password-file below
+    local kind option file variable new_password
+    for kind in owner user; do
+        option="${kind}-password-file"
+        file="$(_option_get "${option}")"
+        [[ -n "${file}" ]] || continue
+
+        if [[ -f "${file}" ]]; then
+            [[ "${file}" == /* ]] || PDFMT_OPTIONS["${option}"]="${PWD}/${file}"
+            continue
+        fi
+
+        new_password="$(_pdf_security_read_new_password "${kind}")" || return 1
+        variable="PDFMT_${kind^^}_PASSWORD"
+        export "${variable}=${new_password}"
+        unset "PDFMT_OPTIONS[${option}]" "$(_option_get_env_name "${option}")"
+    done
+
     local password_file
     password_file="$(_option_get password-file)"
 

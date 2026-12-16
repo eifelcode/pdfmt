@@ -568,3 +568,32 @@ function test_pdf_files_for_qpdf_have_an_extension_that_apparmor_allows()
 
     assert_greater_than "5" "${checked}"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_password_prompt_text()
+{
+    echo "secret" > terminal
+    PDF_TTY="${TEST_DIR}/terminal"
+
+    assert_same "secret" "$(_pdf_password_prompt_text "New password: " 2>/dev/null)"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_password_prepare_workflow_new_password_files()
+{
+    echo "boss" > owner.txt
+    mkfifo "${TEST_DIR}/pipe"
+    ( echo "client" > "${TEST_DIR}/pipe" ) &
+
+    unset PDFMT_OWNER_PASSWORD PDFMT_USER_PASSWORD
+    PDFMT_OPTIONS["owner-password-file"]="owner.txt"
+    PDFMT_OPTIONS["user-password-file"]="${TEST_DIR}/pipe"
+
+    _pdf_password_prepare_workflow
+    wait
+
+    assert_same "${PWD}/owner.txt" "${PDFMT_OPTIONS[owner-password-file]}"
+    assert_same "client" "${PDFMT_USER_PASSWORD}"
+    assert_same "1" "$(_option_is_set user-password-file; echo $?)"
+    unset PDFMT_USER_PASSWORD
+}

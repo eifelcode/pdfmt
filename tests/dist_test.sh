@@ -239,3 +239,44 @@ EOF2
     assert_same "0" "${protection}" "the result needs the password"
     assert_same "0" "${intermediate}" "the intermediate files need the password"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_dist_workflow_that_sets_the_security()
+{
+    # the password files are given relative to the call, the workflow works in another directory
+    local -r dir="$(mktemp -d)"
+    mkdir -p "${dir}/home/.config/pdfmt" "${dir}/bin" "${dir}/workflows" "${dir}/elsewhere"
+    ln -s "${ROOT_DIR}/dist/pdfmt" "${dir}/bin/pdfmt"
+    printf 'workflow.paths=%s\n' "${dir}/workflows" > "${dir}/home/.config/pdfmt/workflow.conf"
+
+    cat > "${dir}/workflows/lock" <<EOF2
+#!/usr/bin/env bash
+# Extract and protect
+set -e
+input="\$PWD/\$1"
+output="\$PWD/\$2"
+cd "${dir}/elsewhere"
+pdfmt extract range "\$input" 1-3 part.pdf
+pdfmt security set part.pdf "\$output" print
+EOF2
+    chmod +x "${dir}/workflows/lock"
+
+    cp "${ROOT_DIR}/tests/_data/pages.pdf" "${dir}/in.pdf"
+    echo "boss" > "${dir}/owner.txt"
+    echo "client" > "${dir}/user.txt"
+
+    local exit_code=0 output
+    output="$(
+        cd "${dir}" || exit 1
+        unset PDFMT_PASSWORD PDFMT_PASSWORD_FILE PDFMT_OWNER_PASSWORD PDFMT_USER_PASSWORD
+        HOME="${dir}/home" PATH="${dir}/bin:${PATH}" pdfmt workflow run lock in.pdf out.pdf --owner-password-file=owner.txt --user-password-file=user.txt 2>&1
+    )" || exit_code=$?
+
+    local -r encryption="$(qpdf --password=client --show-encryption "${dir}/out.pdf" 2>&1)"
+
+    rm -rf -- "${dir}"
+
+    assert_same "0" "${exit_code}" "${output}"
+    assert_contains "Supplied password is user password" "${encryption}"
+    assert_contains "extract for any purpose: not allowed" "${encryption}"
+}
