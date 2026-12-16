@@ -1,7 +1,7 @@
 function command_split_all()
 {
     if (( $# < 1 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Split a PDF into separate files, one for each page
 
 Usage:
@@ -25,8 +25,9 @@ TEXT
     # Validate
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_file "${input_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
-    local -r num_pages="$(_pdf_get_num_pages "${input_file}")"
+    local -r num_pages="$(_pdf_get_num_pages "${PDF_FILE}")"
     for ((i=1; i<=num_pages; i++)); do
         local output_file="${output_prefix}${i}.pdf"
 
@@ -36,7 +37,7 @@ TEXT
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    _pdf_split_pages "${input_file}" "${output_prefix}" 1 || return $?
+    _pdf_output_split "${output_prefix}" 1 "${num_pages}" || return $?
 
     for ((i=1; i<=num_pages; i++)); do
         _log_info "Created ${output_prefix}${i}.pdf with page ${i}"

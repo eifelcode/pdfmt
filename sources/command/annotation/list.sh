@@ -1,7 +1,7 @@
 function command_annotation_list()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# password-file <<TEXT
 List all annotation types present in a PDF document
 
 Usage:
@@ -25,12 +25,13 @@ TEXT
     _qpdf_assert_supported_version || return $?
     _assert_is_installed jq || return $?
     _assert_is_file "${input_file}" || return $?
+    _pdf_open_inputs read "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
     local annots
-    annots=$(_qpdf_json "${input_file}" | jq -r '
+    annots=$(_qpdf_json "${PDF_FILE}" | jq -r '
         ..
         | objects
         | select(."/Type"? == "/Annot")

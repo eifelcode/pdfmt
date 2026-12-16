@@ -1,7 +1,7 @@
 function command_merge_all()
 {
     if (( $# < 3 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Combine PDFs into a single document
 
 Usage:
@@ -28,14 +28,17 @@ TEXT
         _assert_is_file "$input_file" || return $?
     done
     _assert_is_not_file "${output_file}" || return $?
+    _pdf_open_inputs write "${input_files[@]}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
     local -a assemble_args=()
-    for input_file in "${input_files[@]}"; do
+    for input_file in "${PDF_FILES[@]}"; do
         assemble_args+=("${input_file}" "1-z")
     done
 
-    _pdf_assemble "${output_file}" "${assemble_args[@]}"
+    _pdf_output_begin "${output_file}"
+    _pdf_assemble "${PDF_OUTPUT}" "${assemble_args[@]}" || return $?
+    _pdf_output_finish "${output_file}"
 }

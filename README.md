@@ -503,6 +503,31 @@ pdfmt sort reverse input.pdf output.pdf --force
 
 The files that are read by the command are never overwritten, so `pdfmt extract range input.pdf 1-3 input.pdf --force` is rejected with an error. The commands that write files list `--force` in their help.
 
+### Password protected PDF files
+
+All commands work with protected PDF files. If a file needs a password to open, `pdfmt` asks for it:
+
+```bash
+pdfmt extract range contract.pdf 1-3 excerpt.pdf
+# Password for contract.pdf:
+```
+
+For scripts, the password can be given with a file or with an environment variable. There is intentionally no option for the password itself, because command line arguments can be seen by other users of the system.
+
+```bash
+pdfmt extract range contract.pdf 1-3 excerpt.pdf --password-file=password.txt
+PDFMT_PASSWORD="..." pdfmt extract range contract.pdf 1-3 excerpt.pdf
+```
+
+The same works for workflows: all `pdfmt` calls of a workflow use the password of `pdfmt workflow run`. Without one, you are asked once if an argument of the workflow is a protected file.
+
+**The protection stays.** Files created from a protected document get the same passwords and the same permissions (e.g. "printing not allowed"), also PDF files that only restrict permissions and open without a password. Note:
+
+- Merging fails if the input files are protected differently. A protected and an unprotected file can be merged, the result is protected.
+- `pdfmt` only writes AES-256 encryption. Files with older encryption (RC4, AES-128) can be read (`ocr show`, `annotation list`, ...), but no new files are created from them.
+- While a command runs, a decrypted copy exists in a private temporary directory. It is removed when the command ends.
+- `pdfmt ocr exists` exits with code `2` if the file can not be opened (`1` means that the file has no text).
+
 ### Overriding settings for a single call
 
 Every setting of the configuration files can be overridden for a single call with an option `--<setting>=<value>`. The configuration file stays unchanged.

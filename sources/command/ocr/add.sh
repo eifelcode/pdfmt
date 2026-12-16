@@ -1,7 +1,7 @@
 function command_ocr_add()
 {
     if (( $# < 2 )); then
-        _usage $# ocr.language ocr.plugin force <<TEXT
+        _usage $# ocr.language ocr.plugin password-file force <<TEXT
 Add an OCR text layer to a PDF document
 
 Usage:
@@ -56,10 +56,12 @@ TEXT
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
+    _pdf_open_inputs write "${input_file}" || return $?
+
     # Skip OCR if the PDF already contains extractable text.
     # Extract text stream and test if at least one alphanumeric character exists.
     # The output file is still created (as a copy), so callers can rely on it existing.
-    if pdftotext -enc UTF-8 "${input_file}" - 2>/dev/null | grep -q '[[:alnum:]]'; then
+    if pdftotext -enc UTF-8 "${PDF_FILE}" - 2>/dev/null | grep -q '[[:alnum:]]'; then
         cp -- "${input_file}" "${output_file}"
         return $?
     fi
@@ -70,5 +72,7 @@ TEXT
         opts+=(--plugin "${plugin}")
     fi
 
-    ocrmypdf "${opts[@]}" "${input_file}" "${output_file}"
+    _pdf_output_begin "${output_file}"
+    ocrmypdf "${opts[@]}" "${PDF_FILE}" "${PDF_OUTPUT}" || return $?
+    _pdf_output_finish "${output_file}"
 }

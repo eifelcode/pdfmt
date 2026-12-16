@@ -36,9 +36,15 @@ OPTION_CONFIG_KEYS=(
     workflow.paths
 )
 
+# Options with a value that are no settings of the config files (e.g. --password-file=<file>)
+OPTION_VALUES=(
+    password-file
+)
+
 # Short descriptions of all options (for the help); every option of the lists above needs one (a test checks that)
 declare -gA OPTION_DESCRIPTIONS=()
 OPTION_DESCRIPTIONS["force"]="Overwrite existing output files"
+OPTION_DESCRIPTIONS["password-file"]="File with the password of protected input files (alternative: PDFMT_PASSWORD)"
 OPTION_DESCRIPTIONS["ocr.language"]="Language code(s) of the text recognition, e.g. eng or deu+eng (several: Tesseract only)"
 OPTION_DESCRIPTIONS["ocr.plugin"]="OCRmyPDF plugin, e.g. ocrmypdf_rapidocr (default: Tesseract)"
 OPTION_DESCRIPTIONS["scan.device"]="Scanner device (see: scanimage -L)"
@@ -112,6 +118,24 @@ function _option_is_config_key()
 }
 
 #######################################################################################################################
+# Asserts that the given name is an option with a value: a setting that can be overridden or one of OPTION_VALUES.
+#
+# Arguments:
+#   $1: Name of the option
+# Returns:
+#   0 if the option takes a value, 1 otherwise
+#######################################################################################################################
+function _option_takes_value()
+{
+    local name
+    for name in "${OPTION_VALUES[@]}" "${OPTION_CONFIG_KEYS[@]}"; do
+        [[ "${name}" == "${1}" ]] && return 0
+    done
+
+    return 1
+}
+
+#######################################################################################################################
 # Checks whether an option is set (a switch was given or a setting was overridden).
 #
 # Usage:
@@ -156,7 +180,7 @@ function _options_load_environment()
     local name
     local variable
 
-    for name in "${OPTION_CONFIG_KEYS[@]}"; do
+    for name in "${OPTION_VALUES[@]}" "${OPTION_CONFIG_KEYS[@]}"; do
         variable="$(_option_get_env_name "${name}")"
         if [[ -n "${!variable+x}" ]]; then
             PDFMT_OPTIONS["${name}"]="${!variable}"
@@ -212,7 +236,7 @@ function _options_parse_option()
         fi
         PDFMT_OPTIONS["${name}"]="true"
 
-    elif _option_is_config_key "${name}"; then
+    elif _option_takes_value "${name}"; then
         if [[ "${has_value}" == false ]]; then
             _log_error "The option '--${name}' needs a value: --${name}=<value>"
             return 1
@@ -225,7 +249,7 @@ function _options_parse_option()
         for option in ${OPTION_FLAGS[@]+"${OPTION_FLAGS[@]}"}; do
             known+=$'\n'"  --${option}"
         done
-        for option in "${OPTION_CONFIG_KEYS[@]}"; do
+        for option in "${OPTION_VALUES[@]}" "${OPTION_CONFIG_KEYS[@]}"; do
             known+=$'\n'"  --${option}=<value>"
         done
 
@@ -304,7 +328,7 @@ function _options_describe()
     for name in "$@"; do
         if _option_is_flag "${name}"; then
             label="--${name}"
-        elif _option_is_config_key "${name}"; then
+        elif _option_takes_value "${name}"; then
             label="--${name}=<value>"
         else
             _log_error "Unknown option '${name}'"

@@ -1,7 +1,7 @@
 function command_rotate_range()
 {
     if (( $# < 4 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Rotate a specific range of pages (e.g., 1-5)
 
 Usage:
@@ -31,12 +31,13 @@ TEXT
     _assert_is_file "${input_file}" || return $?
     _assert_is_not_file "${output_file}" || return $?
     _pdf_assert_rotation_angle "${angle}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
     local num_pages
-    num_pages="$(_pdf_get_num_pages "${input_file}")" || return $?
+    num_pages="$(_pdf_get_num_pages "${PDF_FILE}")" || return $?
 
     local expanded_pages
     if ! expanded_pages=$(_pdf_parse_ranges "${rotate_ranges}" "${num_pages}"); then
@@ -47,5 +48,7 @@ TEXT
     local -a pages=()
     read -ra pages <<< "${expanded_pages}"
 
-    _pdf_rotate_pages "${input_file}" "${output_file}" "${angle}" "${pages[@]}"
+    _pdf_output_begin "${output_file}"
+    _pdf_rotate_pages "${PDF_FILE}" "${PDF_OUTPUT}" "${angle}" "${pages[@]}" || return $?
+    _pdf_output_finish "${output_file}"
 }

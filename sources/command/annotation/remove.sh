@@ -1,7 +1,7 @@
 function command_annotation_remove()
 {
     if (( $# < 3 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Remove annotations from a PDF document
 
 Usage:
@@ -42,6 +42,7 @@ TEXT
     _assert_is_installed jq || return $?
     _assert_is_file "${input_file}" || return $?
     _assert_is_not_file "${output_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
@@ -150,7 +151,7 @@ TEXT
 
     # Remove annotation references from /Annots arrays.
     # Keep all other PDF objects intact.
-    if ! _qpdf_json "${input_file}" |
+    if ! _qpdf_json "${PDF_FILE}" |
         jq --argjson targets "${targets_json}" '
             # Find matching annotation object IDs.
             ([
@@ -207,9 +208,11 @@ TEXT
 
     # Rebuild PDF from modified JSON.
     # qpdf exits with 3 if it finished with warnings only; the output file has been written in that case.
+    _pdf_output_begin "${output_file}"
+
     local qpdf_messages
     local qpdf_exit_code=0
-    qpdf_messages="$(qpdf --update-from-json="${json_tmp}" "${input_file}" "${output_file}" 2>&1)" || qpdf_exit_code=$?
+    qpdf_messages="$(qpdf --update-from-json="${json_tmp}" "${PDF_FILE}" "${PDF_OUTPUT}" 2>&1)" || qpdf_exit_code=$?
     if (( qpdf_exit_code != 0 && qpdf_exit_code != 3 )); then
         local json_tmp_info
         json_tmp_info="$(ls -ld "${json_tmp}" 2>&1)" || true
@@ -219,5 +222,5 @@ TEXT
     fi
 
     rm -rf "${json_dir}"
-    return 0
+    _pdf_output_finish "${output_file}"
 }

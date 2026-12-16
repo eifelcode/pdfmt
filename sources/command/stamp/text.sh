@@ -2,7 +2,7 @@
 function command_stamp_text()
 {
     if (( $# < 3 )); then
-        _usage $# stamp.text.font stamp.text.font.size stamp.text.font.color stamp.text.position stamp.text.margin stamp.text.shadow force <<TEXT
+        _usage $# stamp.text.font stamp.text.font.size stamp.text.font.color stamp.text.position stamp.text.margin stamp.text.shadow password-file force <<TEXT
 Add a custom text stamp to a PDF
 
 Usage:
@@ -54,13 +54,14 @@ TEXT
 
     _assert_is_file "${input_file}" || return $?
     _assert_is_not_file "${output_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
     # The stamp is a PDF with one page for every page of the input file (same visible area and rotation)
     local geometry
-    geometry="$(_pdf_get_page_geometry "${input_file}")" || return $?
+    geometry="$(_pdf_get_page_geometry "${PDF_FILE}")" || return $?
 
     local -r stamp_file="$(_create_temp_file .pdf)"
     FILES_TO_CLEANUP+=("$stamp_file")
@@ -75,5 +76,7 @@ TEXT
         "${STAMP_TEXT_SHADOW}" \
         "${text}" <<< "${geometry}" || return $?
 
-    _pdf_overlay "${input_file}" "${stamp_file}" "${output_file}"
+    _pdf_output_begin "${output_file}"
+    _pdf_overlay "${PDF_FILE}" "${stamp_file}" "${PDF_OUTPUT}" || return $?
+    _pdf_output_finish "${output_file}"
 }

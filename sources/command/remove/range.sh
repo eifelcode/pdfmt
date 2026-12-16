@@ -1,7 +1,7 @@
 function command_remove_range()
 {
     if (( $# < 3 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Remove a specific range of pages (e.g., 1-5)
 
 Usage:
@@ -26,11 +26,12 @@ TEXT
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_file "${input_file}" || return $?
     _assert_is_not_file "${output_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    local -r num_pages="$(_pdf_get_num_pages "${input_file}")"
+    local -r num_pages="$(_pdf_get_num_pages "${PDF_FILE}")"
 
     local expanded_pages
     if ! expanded_pages=$(_pdf_parse_ranges "${remove_ranges}" "${num_pages}"); then
@@ -58,5 +59,7 @@ TEXT
         return 1
     fi
 
-    _pdf_select_pages "${input_file}" "${output_file}" "${keep_array[@]}"
+    _pdf_output_begin "${output_file}"
+    _pdf_select_pages "${PDF_FILE}" "${PDF_OUTPUT}" "${keep_array[@]}" || return $?
+    _pdf_output_finish "${output_file}"
 }

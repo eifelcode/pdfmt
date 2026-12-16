@@ -1,7 +1,7 @@
 function command_sort_move()
 {
     if (( $# < 4 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Move specific pages to a new position within the PDF
 
 Usage:
@@ -29,11 +29,12 @@ TEXT
     _assert_is_file "${input_file}" || return $?
     _assert_is_digit "${target_pos}" || return $?
     _assert_is_not_file "${output_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    local -r num_pages="$(_pdf_get_num_pages "${input_file}")"
+    local -r num_pages="$(_pdf_get_num_pages "${PDF_FILE}")"
 
     local expanded_pages
     if ! expanded_pages=$(_pdf_parse_ranges "${move_ranges}" "${num_pages}"); then
@@ -72,5 +73,7 @@ TEXT
         )
     fi
 
-    _pdf_select_pages "${input_file}" "${output_file}" "${final_order[@]}"
+    _pdf_output_begin "${output_file}"
+    _pdf_select_pages "${PDF_FILE}" "${PDF_OUTPUT}" "${final_order[@]}" || return $?
+    _pdf_output_finish "${output_file}"
 }

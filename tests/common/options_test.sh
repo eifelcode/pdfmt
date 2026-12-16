@@ -259,7 +259,7 @@ function test_options_are_in_the_bash_completion()
     local -r completion="$(cat "${ROOT_DIR}/completions/pdfmt.bash")"
 
     local key
-    for key in "${OPTION_CONFIG_KEYS[@]}"; do
+    for key in "${OPTION_VALUES[@]}" "${OPTION_CONFIG_KEYS[@]}"; do
         assert_contains "--${key}=" "${completion}"
     done
 
@@ -401,4 +401,38 @@ function test_options_parse_option()
     assert_contains "ERROR: Unknown option '--unknown'" "${output}"
 
     assert_same "4" "${#PDFMT_OPTIONS[@]}"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_option_takes_value()
+{
+    assert_same "0" "$(_option_takes_value password-file; echo $?)"
+    assert_same "0" "$(_option_takes_value scan.mode; echo $?)"
+    assert_same "1" "$(_option_takes_value force; echo $?)"
+    assert_same "1" "$(_option_takes_value unknown; echo $?)"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_options_password_file()
+{
+    local exit_code=0 output
+
+    _options_parse extract odd in.pdf out.pdf --password-file=secret.txt
+    assert_same "secret.txt" "${PDFMT_OPTIONS[password-file]}"
+
+    export PDFMT_PASSWORD_FILE="/from/env"
+    _options_parse extract odd in.pdf out.pdf
+    assert_same "/from/env" "${PDFMT_OPTIONS[password-file]}"
+    unset PDFMT_PASSWORD_FILE
+
+    output="$(_options_parse --password-file 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_same "ERROR: The option '--password-file' needs a value: --password-file=<value>" "${output}"
+
+    # there is no option for the password itself, arguments can be seen by other users
+    exit_code=0
+    output="$(_options_parse --password=topsecret 2>&1)" || exit_code=$?
+    assert_same "1" "${exit_code}"
+    assert_contains "Unknown option '--password'" "${output}"
+    assert_not_contains "topsecret" "${output}"
 }

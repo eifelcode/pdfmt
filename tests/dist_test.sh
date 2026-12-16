@@ -194,3 +194,48 @@ function test_dist_options()
     assert_contains "--stamp.text.position=<value>" "$("${DIST}" stamp text)"
     assert_contains "--force" "$("${DIST}" extract range)"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_dist_workflow_with_a_protected_file()
+{
+    # the real program: a workflow with several pdfmt calls, in another directory than the password file
+    local -r dir="$(mktemp -d)"
+    mkdir -p "${dir}/home/.config/pdfmt" "${dir}/bin" "${dir}/workflows" "${dir}/elsewhere"
+    ln -s "${ROOT_DIR}/dist/pdfmt" "${dir}/bin/pdfmt"
+    printf 'workflow.paths=%s\n' "${dir}/workflows" > "${dir}/home/.config/pdfmt/workflow.conf"
+
+    cat > "${dir}/workflows/steps" <<EOF2
+#!/usr/bin/env bash
+# Three steps
+set -e
+input="\$PWD/\$1"
+output="\$PWD/\$2"
+cd "${dir}/elsewhere"
+pdfmt extract range "\$input" 1-4 step1.pdf
+pdfmt rotate all step1.pdf 90 step2.pdf
+pdfmt sort reverse step2.pdf "\$output"
+EOF2
+    chmod +x "${dir}/workflows/steps"
+
+    qpdf --encrypt user owner 256 -- "${ROOT_DIR}/tests/_data/pages.pdf" "${dir}/in.pdf"
+    echo "user" > "${dir}/password.txt"
+
+    local exit_code=0 output
+    output="$(
+        cd "${dir}" || exit 1
+        unset PDFMT_PASSWORD PDFMT_PASSWORD_FILE
+        HOME="${dir}/home" PATH="${dir}/bin:${PATH}" pdfmt workflow run steps in.pdf out.pdf --password-file=password.txt 2>&1
+    )" || exit_code=$?
+
+    local -r pages="$(qpdf --password=user --show-npages "${dir}/out.pdf" 2>&1)"
+    local protection=0
+    qpdf --requires-password "${dir}/out.pdf" || protection=$?
+    local -r intermediate="$(qpdf --requires-password "${dir}/elsewhere/step1.pdf"; echo $?)"
+
+    rm -rf -- "${dir}"
+
+    assert_same "0" "${exit_code}" "${output}"
+    assert_same "4" "${pages}"
+    assert_same "0" "${protection}" "the result needs the password"
+    assert_same "0" "${intermediate}" "the intermediate files need the password"
+}

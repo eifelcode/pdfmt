@@ -1,7 +1,7 @@
 function command_split_length()
 {
     if (( $# < 2 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Split a PDF into chunks of a fixed number of pages
 
 Usage:
@@ -35,7 +35,8 @@ TEXT
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    local -r num_pages="$(_pdf_get_num_pages "${input_file}")"
+    _pdf_open_inputs write "${input_file}" || return $?
+    local -r num_pages="$(_pdf_get_num_pages "${PDF_FILE}")"
     local -r num_documents=$(( (num_pages + num_pages_per_file - 1) / num_pages_per_file ))
 
     for ((i=1; i<=num_documents; i++)); do
@@ -45,7 +46,7 @@ TEXT
     done
 
 
-    _pdf_split_pages "${input_file}" "${output_prefix}" "${num_pages_per_file}" || return $?
+    _pdf_output_split "${output_prefix}" "${num_pages_per_file}" "${num_documents}" || return $?
 
     for ((i=1; i<=num_documents; i++)); do
         local start=$(( (i - 1) * num_pages_per_file + 1 ))

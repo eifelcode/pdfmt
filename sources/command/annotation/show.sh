@@ -1,7 +1,7 @@
 function command_annotation_show()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# password-file <<TEXT
 Show annotation details into plain text format
 
 Usage:
@@ -40,6 +40,7 @@ TEXT
     _qpdf_assert_supported_version || return $?
     _assert_is_installed jq || return $?
     _assert_is_file "${input_file}" || return $?
+    _pdf_open_inputs read "${input_file}" || return $?
 
 
     # Handle
@@ -104,7 +105,7 @@ TEXT
     # Extract plain text representation
     local extracted_text
 
-    if ! extracted_text=$(_qpdf_json "${input_file}" |
+    if ! extracted_text=$(_qpdf_json "${PDF_FILE}" |
         jq -r --argjson targets "${targets_json}" '
             # Map: qpdf-Page-Object -> Page number
             (

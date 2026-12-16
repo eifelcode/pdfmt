@@ -1,7 +1,7 @@
 function command_split_range()
 {
     if (( $# < 2 )); then
-        _usage $# force <<TEXT
+        _usage $# password-file force <<TEXT
 Split a PDF into multiple files based on page ranges
 
 Usage:
@@ -26,11 +26,12 @@ TEXT
     # Validate
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_file "${input_file}" || return $?
+    _pdf_open_inputs write "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    local -r num_pages="$(_pdf_get_num_pages "${input_file}")"
+    local -r num_pages="$(_pdf_get_num_pages "${PDF_FILE}")"
 
     local output_prefix=""
     local -a ranges=()
@@ -102,7 +103,7 @@ TEXT
         local temp_file="${temp_dir}/${count}.pdf"
 
         _log_info "Creating ${output_file} with pages ${range_string} ..."
-        _pdf_select_pages "${input_file}" "${temp_file}" "${pages_array[@]}"
+        _pdf_select_pages "${PDF_FILE}" "${temp_file}" "${pages_array[@]}" || return $?
 
         ((count++))
     done
@@ -116,7 +117,7 @@ TEXT
         local output_file="${output_prefix}${count}.pdf"
         local temp_file="${temp_dir}/${count}.pdf"
 
-        mv "${temp_file}" "${output_file}"
+        _pdf_output_store "${temp_file}" "${output_file}" || return $?
 
         ((count++))
     done

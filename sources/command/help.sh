@@ -1,7 +1,7 @@
 function command_help()
 {
     # all options with their descriptions (the commands list their own options in their help)
-    local -r options="$(_options_describe ${OPTION_FLAGS[@]+"${OPTION_FLAGS[@]}"} "${OPTION_CONFIG_KEYS[@]}")"
+    local -r options="$(_options_describe ${OPTION_FLAGS[@]+"${OPTION_FLAGS[@]}"} "${OPTION_VALUES[@]}" "${OPTION_CONFIG_KEYS[@]}")"
 
     cat <<TEXT
 pdfmt - PDF Multi-Tool for PDF manipulation (v${VERSION})

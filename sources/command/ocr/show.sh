@@ -1,7 +1,7 @@
 function command_ocr_show()
 {
     if (( $# < 1 )); then
-        _usage $# <<TEXT
+        _usage $# password-file <<TEXT
 Display the extracted OCR text layer of a PDF document
 
 Usage:
@@ -24,9 +24,10 @@ TEXT
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_installed pdftotext || return $?
     _assert_is_file "${input_file}" || return $?
+    _pdf_open_inputs read "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    pdftotext -enc UTF-8 "${input_file}" -
+    pdftotext -enc UTF-8 "${PDF_FILE}" -
 }
