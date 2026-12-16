@@ -73,7 +73,7 @@ function test_pdf_password_opens()
     assert_same "0" "$(_pdf_password_opens restricted.pdf ""; echo $?)"
 
     # no file with the password is left behind
-    assert_file_not_exists "${PDF_WORK_DIR}/password"
+    assert_file_not_exists "${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}"
 }
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -529,4 +529,42 @@ function test_pdf_password_prepare_workflow_does_not_ask_without_need()
     assert_same "given" "${PDFMT_PASSWORD}"
 
     assert_file_not_exists prompts
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_pdf_files_for_qpdf_have_an_extension_that_apparmor_allows()
+{
+    # On Ubuntu 26.04 qpdf is confined by AppArmor and can only open files that end with .pdf, .qdf or .json. This qpdf
+    # records all files that are passed to it with an option or as argument file, so the rule is checked everywhere.
+    function qpdf()
+    {
+        local argument
+        for argument in "$@"; do
+            case "${argument}" in
+                --password-file=*|--job-json-file=*|--update-from-json=*|--copy-encryption=*) echo "${argument#*=}" ;;
+                @*) echo "${argument#@}" ;;
+            esac
+        done >> "${TEST_DIR}/qpdf.files"
+
+        command qpdf "$@"
+    }
+
+    export PDFMT_PASSWORD="user"
+    _pdf_open_inputs write protected.pdf
+    _pdf_output_begin out.pdf
+    _pdf_select_pages "${PDF_FILE}" "${PDF_OUTPUT}" 1-2
+    _pdf_output_finish out.pdf
+    _pdf_output_split part_ 4 2
+    unset -f qpdf
+
+    assert_file_exists out.pdf
+
+    local file
+    local -i checked=0
+    while IFS= read -r file; do
+        checked+=1
+        assert_matches '\.(pdf|qdf|json)$' "${file}"
+    done < qpdf.files
+
+    assert_greater_than "5" "${checked}"
 }

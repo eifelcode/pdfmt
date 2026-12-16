@@ -13,9 +13,13 @@
 # from a prompt in the terminal. It is never passed to another program as an argument (arguments can be seen by other
 # users, e.g. with ps): qpdf reads it from a file.
 
-# Private temporary directory (mode 700) of this call. qpdf may be confined by AppArmor and can not read files with mode
-# 600 then (e.g. Ubuntu 26.04), so the files inside of it are created with mode 644.
+# Private temporary directory (mode 700) of this call
 PDF_WORK_DIR=""
+
+# Files in the work directory that are read by qpdf. On some systems (e.g. Ubuntu 26.04) qpdf is confined by AppArmor and
+# can only open files that end with .pdf, .qdf or .json, so they need one of these extensions, whatever they contain.
+PDF_PASSWORD_FILE_NAME="password.json"
+PDF_ARGUMENTS_FILE_NAME="arguments.json"
 
 # Result of _pdf_open_inputs
 PDF_FILE=""
@@ -61,7 +65,7 @@ function _pdf_work_dir_create()
 function _pdf_password_opens()
 {
     local -r file="${1}"
-    local -r password_file="${PDF_WORK_DIR}/password"
+    local -r password_file="${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}"
 
     ( umask 022; printf '%s\n' "${2}" > "${password_file}" ) || return 1
 
@@ -184,7 +188,7 @@ function _pdf_password_find()
 #######################################################################################################################
 function _pdf_protection_describe()
 {
-    local -r password_file="${PDF_WORK_DIR}/password"
+    local -r password_file="${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}"
     ( umask 022; printf '%s\n' "${2}" > "${password_file}" ) || return 1
 
     local description
@@ -274,10 +278,10 @@ function _pdf_open_inputs()
         fi
 
         plain_file="${PDF_WORK_DIR}/input-${number}.pdf"
-        ( umask 022; printf '%s\n' "${PDF_PROTECTION_PASSWORD}" > "${PDF_WORK_DIR}/password" ) || return 1
+        ( umask 022; printf '%s\n' "${PDF_PROTECTION_PASSWORD}" > "${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}" ) || return 1
         local exit_code=0
-        ( umask 022; _qpdf_run "--password-file=${PDF_WORK_DIR}/password" --decrypt "${file}" "${plain_file}" ) || exit_code=$?
-        rm -f -- "${PDF_WORK_DIR}/password"
+        ( umask 022; _qpdf_run "--password-file=${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}" --decrypt "${file}" "${plain_file}" ) || exit_code=$?
+        rm -f -- "${PDF_WORK_DIR}/${PDF_PASSWORD_FILE_NAME}"
 
         if (( exit_code != 0 )); then
             _log_error "Unable to open the protected file '${file}'"
@@ -314,7 +318,7 @@ function _pdf_output_store()
         return $?
     fi
 
-    local -r arguments_file="${PDF_WORK_DIR}/arguments"
+    local -r arguments_file="${PDF_WORK_DIR}/${PDF_ARGUMENTS_FILE_NAME}"
     local -r protected_file="${PDF_WORK_DIR}/protected.pdf"
 
     ( umask 022; printf '%s\n' "--copy-encryption=${PDF_PROTECTION_SOURCE}" "--encryption-file-password=${PDF_PROTECTION_PASSWORD}" > "${arguments_file}" ) || return 1
