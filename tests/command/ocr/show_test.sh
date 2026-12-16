@@ -49,3 +49,16 @@ function test_command_ocr_show_no_ocr()
     assert_same "0" "${exit_code}"
     assert_same "" "$(echo "${output}" | tr -d '[:space:]')"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_ocr_show_without_the_text_of_annotations()
+{
+    # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
+    source "$ROOT_DIR/tests/_helpers/pdf.sh"
+
+    add_free_text_annotation "${ROOT_DIR}/tests/_data/no-ocr.pdf" scan.pdf "Approved"
+    assert_same "" "$(command_ocr_show scan.pdf | tr -d '[:space:]')"
+
+    add_free_text_annotation "${ROOT_DIR}/tests/_data/pages.pdf" text.pdf "Approved"
+    assert_same "12345678" "$(command_ocr_show text.pdf | tr -d '[:space:]')"
+}

@@ -44,8 +44,9 @@ function _pdfmt_completions()
         return 0
     fi
 
-    # Level 3+: Completion of PDF files
-    mapfile -t COMPREPLY < <(compgen -f -X '!*.pdf' -- "$current")
+    # Level 3+: Completion of PDF files, and of directories to get to the files inside of them
+    mapfile -t COMPREPLY < <(compgen -f -X '!*.[pP][dD][fF]' -- "$current"; compgen -d -- "$current")
+    compopt -o filenames 2>/dev/null || true
 }
 
 complete -F _pdfmt_completions pdfmt

@@ -23,11 +23,13 @@ TEXT
     # Validate
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_installed pdftotext || return $?
+    _assert_is_installed jq || return $?
     _assert_is_file "${input_file}" || return $?
     _pdf_open_inputs read "${input_file}" || return $?
 
 
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
-    pdftotext -enc UTF-8 "${PDF_FILE}" -
+    # without the text of annotations: a comment on a scan is no recognized text
+    _pdf_ocr_page_text "${PDF_FILE}"
 }

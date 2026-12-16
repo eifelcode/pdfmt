@@ -268,13 +268,19 @@ A workflow is simply an executable shell script like this one, a simplified vers
 
 ```bash
 #!/usr/bin/env bash
+#
 # Scan both sides of a document and merge them into a single PDF.
 
-pdfmt scan "$1" front.pdf
+set -e
+
+# the scans are stored in a temporary directory, which is removed at the end (also after an error)
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+
+pdfmt scan "$1" "$tmp/front.pdf"
 read -r -p "Turn the paper stack and press ENTER to continue..."
-pdfmt scan "$1" back.pdf
-pdfmt merge duplex front.pdf back.pdf "$2"
-rm front.pdf back.pdf
+pdfmt scan "$1" "$tmp/back.pdf"
+pdfmt merge duplex "$tmp/front.pdf" "$tmp/back.pdf" "$2"
 ```
 
 This is intentionally simple. Workflows are just shell scripts, so you can combine `pdfmt` with other command-line tools as well.
@@ -332,6 +338,7 @@ To install a pre-defined workflow, download the script into your local workflows
 WORKFLOW_NAME=scan-duplex  #< Name of the workflow to install
 
 # Download and install workflow
+mkdir -p ~/.local/share/pdfmt/workflows
 curl -fsSL https://raw.githubusercontent.com/eifelcode/pdfmt-workflows/main/workflows/$WORKFLOW_NAME -o ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 chmod +x ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 ```
@@ -344,7 +351,7 @@ chmod +x ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 
 | Task               | Examples                                                         |
 |--------------------|------------------------------------------------------------------|
-| **Annotate**       | Extract and remove annotations                                   |
+| **Annotate**       | List, show and remove annotations                                |
 | **Extract pages**  | Extract even pages, odd pages, or arbitrary ranges               |
 | **Merge PDFs**     | Merge documents, interleave duplex scans, insert documents       |
 | **OCR PDFs**       | Execute OCR operations on PDF files                              |
@@ -449,16 +456,17 @@ The required runtime tools are:
 | [SANE](https://sane-project.org/)                             | `sane-utils`  | `sane-backends` | Scanning                                        |
 | [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF)              | `ocrmypdf`    | `ocrmypdf`      | OCR operations                                  |
 | [QPDF](https://qpdf.sourceforge.io/) >= 11                    | `qpdf`        | `qpdf`          | PDF page operations and annotations             |
-| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Annotations, stamps (JSON of the page layout)   |
+| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Annotations, stamps, OCR, `security`            |
+| [Poppler](https://poppler.freedesktop.org/)                   | `poppler-utils` | `poppler`     | Reading text (`ocr add`, `ocr exists`, `ocr show`) |
 
-Not every command requires every dependency. For example, SANE is only needed for the `scan` command and OCRmyPDF is only needed for `ocr add`.
+Not every command requires every dependency. For example, SANE is only needed for the `scan` command and OCRmyPDF is only needed for `ocr add`. OCR in other languages than English needs the language data of Tesseract (e.g. `tesseract-ocr-deu` on Debian/Ubuntu, `tesseract-lang` with Homebrew).
 
 #### Linux
 
 On Debian/Ubuntu:
 
 ```bash
-sudo apt install bash imagemagick sane-utils jq qpdf
+sudo apt install bash imagemagick sane-utils ocrmypdf qpdf jq poppler-utils
 ```
 
 Other Linux distributions may use different package names.
@@ -468,7 +476,7 @@ Other Linux distributions may use different package names.
 Using Homebrew:
 
 ```bash
-brew install bash imagemagick sane-backends jq qpdf
+brew install bash imagemagick sane-backends ocrmypdf qpdf jq poppler
 ```
 
 macOS ships with Bash 3.2, which is too old for `pdfmt`. Make sure a newer Bash version is available.

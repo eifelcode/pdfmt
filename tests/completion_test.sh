@@ -51,3 +51,18 @@ function test_completion_offers_exactly_the_existing_subcommands()
         assert_same "${expected}" "$(completions_for "${command}" "")" "subcommands of '${command}'"
     done
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_completion_offers_pdf_files_and_directories()
+{
+    local -r directory="$(mktemp -d)"
+    mkdir "${directory}/scans"
+    touch "${directory}/scan.pdf" "${directory}/scan.PDF2" "${directory}/scanned.PDF" "${directory}/scan.txt"
+
+    local -r output="$(cd "${directory}" && completions_for split all "sca")"
+    local -r nested="$(cd "${directory}" && touch scans/a.pdf && completions_for split all "scans/")"
+    rm -rf -- "${directory}"
+
+    assert_same $'scan.pdf\nscanned.PDF\nscans' "${output}"
+    assert_same "scans/a.pdf" "${nested}"
+}
