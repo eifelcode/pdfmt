@@ -84,10 +84,10 @@ lint:
 		echo "  macOS:          brew install shellcheck"; \
 		exit 1; \
 	fi
-	find "$(SOURCE_DIR)" -type f -name "*.sh" -exec shellcheck -s bash {} \;
-	find "$(TEST_DIR)"   -type f -name "*.sh" -exec shellcheck -s bash {} \;
+	find "$(SOURCE_DIR)" -type f -name "*.sh" -exec shellcheck -s bash {} +
+	find "$(TEST_DIR)"   -type f -name "*.sh" -exec shellcheck -s bash {} +
 
-	find "$(COMPLETIONS_DIR)"   -type f -name "*.bash" -exec shellcheck -s bash {} \;
+	find "$(COMPLETIONS_DIR)"   -type f -name "*.bash" -exec shellcheck -s bash {} +
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 test: lint build

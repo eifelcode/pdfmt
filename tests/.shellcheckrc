@@ -1,0 +1,3 @@
+# Tests replace functions of the sources and programs like qpdf by functions, which are called indirectly. Shellcheck
+# can not see these calls and reports the functions as unreachable (SC2317, older versions) or never invoked (SC2329).
+disable=SC2317,SC2329
