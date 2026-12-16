@@ -58,18 +58,36 @@ TEXT
     # -----------------------------------------------------------------------------------------------------------------
     _pdf_open_inputs write "${input_file}" || return $?
 
-    # Skip OCR if the PDF already contains extractable text.
-    # Extract text stream and test if at least one alphanumeric character exists.
-    # The output file is still created (as a copy), so callers can rely on it existing.
-    if pdftotext -enc UTF-8 "${PDF_FILE}" - 2>/dev/null | grep -q '[[:alnum:]]'; then
+    # Count the pages with and without extractable text (pdftotext ends every page with a form feed). A page has text if
+    # it contains at least one alphanumeric character.
+    # (the work directory is created here, a subshell could not register it for the cleanup)
+    _pdf_work_dir_create || return $?
+    local pages_with_text pages_without_text
+    read -r pages_with_text pages_without_text < <(
+        { _pdf_ocr_page_text "${PDF_FILE}" || true; } \
+            | awk 'BEGIN { RS = "\f" } /[[:alnum:]]/ { with++; next } { without++ } END { print with + 0, without + 0 }'
+    )
+
+    # Nothing to do if all pages contain text. The output file is still created (as a copy), so callers can rely on it
+    # existing.
+    if (( pages_with_text > 0 && pages_without_text == 0 )); then
         cp -- "${input_file}" "${output_file}"
         return $?
     fi
 
     # build options
     local opts=(-l "${language}")
+    if (( pages_with_text > 0 )); then
+        opts+=(--skip-text)
+    fi
     if [[ -n "${plugin}" && "${plugin}" != "tesseract" ]]; then
         opts+=(--plugin "${plugin}")
+    fi
+
+    # OCRmyPDF creates PDF/A by default. PDF/A does not allow all annotations (e.g. without print flag), they would be
+    # removed silently during the conversion.
+    if _pdf_ocr_has_annotations "${PDF_FILE}"; then
+        opts+=(--output-type pdf)
     fi
 
     _pdf_output_begin "${output_file}"

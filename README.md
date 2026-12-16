@@ -221,6 +221,15 @@ pdfmt ocr add file-without-ocr.pdf file-with-ocr.pdf
 pdfmt ocr show file-with-ocr.pdf
 ```
 
+Pages that already contain text are skipped (text of annotations, like a comment on a scan, does not count). The result is a PDF/A file, except for files with annotations: PDF/A does not allow all of them, so these files stay normal PDF files and keep their annotations. If the text recognition was bad (e.g. because of the wrong language), remove the text layer and add it again:
+
+```bash
+pdfmt ocr remove file-with-bad-ocr.pdf file-without-ocr.pdf
+pdfmt ocr add file-without-ocr.pdf file-with-ocr.pdf --ocr.language=deu
+```
+
+`ocr remove` removes the invisible text of OCRmyPDF and Tesseract, the pages look the same afterwards. Text layers of other programs and pages that also contain other text (e.g. a stamp) are not touched.
+
 ---
 
 ### Mark an invoice as processed
@@ -386,6 +395,7 @@ Below is a quick overview of all available commands. To get detailed usage instr
 | **OCR**        | `ocr add`           | Add an OCR text layer to a PDF document                            |
 |                | `ocr exists`        | Check if a PDF document contains an OCR/text layer                 |
 |                | `ocr help`          | Help of category *Ocr*                                             |
+|                | `ocr remove`        | Remove the OCR text layer of a PDF document                        |
 |                | `ocr show`          | Display the extracted OCR text layer of a PDF document             |
 | **Remove**     | `remove even`       | Remove all even-numbered pages                                     |
 |                | `remove help`       | Help of category *Remove*                                          |
@@ -644,7 +654,7 @@ TrueType fonts (TTF) or other font files are **not** possible. The text of the s
 
 **Note:** Earlier versions used a font file (`stamp.text.font.file`). This setting is not supported anymore. `pdfmt stamp text` shows a warning if it is still in your configuration file and uses `Helvetica-Bold`; set `stamp.text.font` to get another font.
 
-**Note:** If you want to OCR a scanned document and stamp it, run `pdfmt ocr add` first. A stamped page contains text, and `ocr add` skips documents that already contain text.
+**Note:** If you want to OCR a scanned document and stamp it, run `pdfmt ocr add` first. A stamped page contains text, and `ocr add` skips pages that already contain text.
 
 ### Workflow configuration
 

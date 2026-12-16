@@ -195,3 +195,70 @@ function test_command_ocr_add_plugins_use_a_single_language()
     assert_same "1" "${exit_code}"
     assert_contains "Invalid language format: DEU" "${output}"
 }
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_ocr_add_mixed_pages()
+{
+    # a page with text and a scan without text: only the scan gets a text layer
+    qpdf --empty --pages "${ROOT_DIR}/tests/_data/pages.pdf" 1 "${ROOT_DIR}/tests/_data/no-ocr.pdf" 1 -- mixed.pdf
+    local -r first_page="$(pdftotext -enc UTF-8 -f 1 -l 1 mixed.pdf - | tr -d '[:space:]')"
+
+    local exit_code=0
+    command_ocr_add mixed.pdf output.pdf || exit_code=$?
+
+    assert_same "0" "${exit_code}"
+    assert_same "2" "$(qpdf --show-npages output.pdf)"
+    assert_same "${first_page}" "$(pdftotext -enc UTF-8 -f 1 -l 1 output.pdf - | tr -d '[:space:]')"
+    assert_same "PDFwithnoOCR" "$(pdftotext -enc UTF-8 -f 2 -l 2 output.pdf - | tr -d '[:space:]')"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_ocr_add_after_ocr_remove()
+{
+    # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
+    source "$ROOT_DIR/sources/command/ocr/remove.sh"
+
+    command_ocr_add "${ROOT_DIR}/tests/_data/no-ocr.pdf" first.pdf
+    command_ocr_remove first.pdf removed.pdf
+    assert_same "" "$(pdftotext removed.pdf - | tr -d '[:space:]')"
+
+    command_ocr_add removed.pdf second.pdf
+
+    # the text is there once: the old layer is gone
+    assert_same "PDFwithnoOCR" "$(pdftotext second.pdf - | tr -d '[:space:]')"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_ocr_add_scan_with_annotation()
+{
+    # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
+    source "$ROOT_DIR/tests/_helpers/pdf.sh"
+    add_free_text_annotation "${ROOT_DIR}/tests/_data/no-ocr.pdf" scan.pdf "Approved"
+
+    # The text of the annotation is no text of the page. The text layer is read without the annotations: pdftotext prints
+    # them too, depending on the version between the words of the page.
+    local exit_code=0
+    command_ocr_add scan.pdf output.pdf || exit_code=$?
+
+    assert_same "0" "${exit_code}"
+    assert_contains "PDFwithnoOCR" "$(_pdf_ocr_page_text output.pdf | tr -d '[:space:]')"
+    assert_same "1" "$(qpdf --json=2 --json-key=qpdf output.pdf | jq '[ .qpdf[1][] | .value? | objects | select(.["/Subtype"] == "/FreeText") ] | length')"
+}
+
+# /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+function test_command_ocr_add_keeps_all_annotations()
+{
+    qpdf --empty --pages "${ROOT_DIR}/tests/_data/annotations.pdf" "${ROOT_DIR}/tests/_data/no-ocr.pdf" 1 -- input.pdf
+
+    # shellcheck disable=SC2016     # the variables belong to jq
+    local -r subtypes='[ .qpdf[1] as $o | $o[] | .value? | objects | select(.["/Type"] == "/Page") | .["/Annots"] // []
+        | if type == "string" then $o["obj:" + .].value else . end | .[]
+        | if type == "string" then $o["obj:" + .].value else . end | .["/Subtype"] ] | sort | join(" ")'
+    local -r before="$(qpdf --json=2 --json-key=qpdf input.pdf | jq -r "${subtypes}")"
+    assert_contains "/FreeText" "${before}"
+
+    command_ocr_add input.pdf output.pdf
+
+    assert_contains "PDFwithnoOCR" "$(_pdf_ocr_page_text output.pdf | tr -d '[:space:]')"
+    assert_same "${before}" "$(qpdf --json=2 --json-key=qpdf output.pdf | jq -r "${subtypes}")"
+}

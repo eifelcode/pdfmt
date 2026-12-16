@@ -6,6 +6,7 @@ function command_ocr()
     case "${command}" in
         add) command_ocr_add "$@" ;;
         exists) command_ocr_exists "$@" ;;
+        remove) command_ocr_remove "$@" ;;
         show) command_ocr_show "$@" ;;
 
         help|--help|-h|'') command_ocr_help "$@" ;;

@@ -12,6 +12,8 @@ function set_up()
     # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
     source "$ROOT_DIR/sources/command/ocr/exists.sh"
     # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
+    source "$ROOT_DIR/sources/command/ocr/remove.sh"
+    # shellcheck disable=SC1091     # ROOT_DIR is provided by the bootstrap.
     source "$ROOT_DIR/sources/command/ocr/show.sh"
 }
 
@@ -42,6 +44,10 @@ function test_command_ocr()
     output=$(command_ocr exists) || exit_code=$?
     assert_same "0" "${exit_code}"
     assert_contains "pdfmt ocr exists" "${output}"
+
+    output=$(command_ocr remove) || exit_code=$?
+    assert_same "0" "${exit_code}"
+    assert_contains "pdfmt ocr remove" "${output}"
 
     output=$(command_ocr show) || exit_code=$?
     assert_same "0" "${exit_code}"

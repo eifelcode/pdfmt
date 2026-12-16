@@ -31,7 +31,7 @@ function _pdfmt_completions()
             annotation) mapfile -t COMPREPLY < <(compgen -W "help list remove show" -- "$current") ;;
             extract)    mapfile -t COMPREPLY < <(compgen -W "even odd range help" -- "$current") ;;
             merge)      mapfile -t COMPREPLY < <(compgen -W "all duplex insert help" -- "$current") ;;
-            ocr)        mapfile -t COMPREPLY < <(compgen -W "add exists show help" -- "$current") ;;
+            ocr)        mapfile -t COMPREPLY < <(compgen -W "add exists remove show help" -- "$current") ;;
             remove)     mapfile -t COMPREPLY < <(compgen -W "even odd range help" -- "$current") ;;
             rotate)     mapfile -t COMPREPLY < <(compgen -W "all even odd range help" -- "$current") ;;
             scan)       mapfile -t COMPREPLY < <(compgen -W "adf flatbed help" -- "$current") ;;

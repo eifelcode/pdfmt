@@ -23,6 +23,7 @@ TEXT
     # Validate
     # -----------------------------------------------------------------------------------------------------------------
     _assert_is_installed pdftotext || return $?
+    _assert_is_installed jq || return $?
     _assert_is_file "${input_file}" || return $?
 
     # exit code 1 means "no text", so a file that can not be opened has its own exit code
@@ -32,7 +33,11 @@ TEXT
     # Handle
     # -----------------------------------------------------------------------------------------------------------------
     # Extract text stream and test if at least one alphanumeric character exists.
-    if pdftotext -enc UTF-8 "${PDF_FILE}" - 2>/dev/null | grep -q '[[:alnum:]]'; then
+    _pdf_work_dir_create || return 2
+    local text
+    text="$(_pdf_ocr_page_text "${PDF_FILE}" || true)"
+
+    if grep -q '[[:alnum:]]' <<< "${text}"; then
         echo "true"
         return 0
     else

@@ -30,6 +30,7 @@ COMMANDS=(
     "command_stamp_text|PAGES Stamp out.pdf|out.pdf"
     "command_annotation_remove|PAGES all out.pdf|out.pdf"
     "command_ocr_add|PAGES out.pdf|out.pdf"
+    "command_ocr_remove|PAGES out.pdf|out.pdf"
 )
 
 # /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

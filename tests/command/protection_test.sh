@@ -14,6 +14,7 @@ WRITING_COMMANDS=(
     "command_merge_duplex|IN IN out.pdf|out.pdf"
     "command_merge_insert|IN 2 IN out.pdf|out.pdf"
     "command_ocr_add|IN out.pdf|out.pdf"
+    "command_ocr_remove|IN out.pdf|out.pdf"
     "command_remove_even|IN out.pdf|out.pdf"
     "command_remove_odd|IN out.pdf|out.pdf"
     "command_remove_range|IN 1-3 out.pdf|out.pdf"

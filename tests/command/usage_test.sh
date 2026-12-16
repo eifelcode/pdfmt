@@ -14,6 +14,7 @@ COMMANDS=(
     command_merge_insert:4
     command_ocr_add:2
     command_ocr_exists:1
+    command_ocr_remove:2
     command_ocr_show:1
     command_remove_even:2
     command_remove_odd:2
@@ -110,6 +111,7 @@ function test_commands_list_their_options()
         [command_annotation_show]="password-file"
         [command_ocr_exists]="password-file"
         [command_ocr_show]="password-file"
+        [command_ocr_remove]="password-file force"
         [command_annotation_remove]="password-file force"
         [command_extract_even]="password-file force"
         [command_extract_odd]="password-file force"

@@ -26,7 +26,7 @@ function extract_functions()
     local -r file="$1"
 
     sed -nE \
-        's/^[[:space:]]*function[[:space:]]+([a-zA-Z_][a-zA-Z0-9_]*).*/\1/p' \
+        's/^function[[:space:]]+([a-zA-Z_][a-zA-Z0-9_]*).*/\1/p' \
         "$file"
 }
 
