@@ -1,6 +1,19 @@
 # pdfmt - The PDF Multi-Tool
 
 <p align="center">
+    <a href="#installation">Installation</a> |
+    <a href="#get-started">Get started</a> |
+    <a href="#real-world-examples">Examples</a> |
+    <a href="#workflows">Workflows</a> |
+    <a href="#what-can-pdfmt-do">Commands</a> |
+    <a href="#configuration">Configuration</a>
+</p>
+
+<p align="center">
+    <img src="documents/pdfmt-demo.gif" alt="pdfmt scans a double-sided stack of paper, adds an OCR text layer and splits the result into several documents" width="800">
+</p>
+
+<p align="center">
     <a href="https://github.com/eifelcode/pdfmt/actions/workflows/snapshot.yaml"><img src="https://github.com/eifelcode/pdfmt/actions/workflows/snapshot.yaml/badge.svg" alt="Tests"></a>
     <a href="https://github.com/eifelcode/pdfmt/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT Software License"></a>
 </p>
@@ -42,9 +55,93 @@ And because `pdfmt` is a command-line tool, it works just as well interactively 
 
 ---
 
+## Installation
+
+### Requirements
+
+`pdfmt` runs on **Linux**, **macOS** and on Windows with **WSL**, and requires **Bash 4.3 or newer**.
+
+The required runtime tools are:
+
+| Program                                                       | Linux         | macOS           | Used for                                        |
+|---------------------------------------------------------------|---------------|-----------------|-------------------------------------------------|
+| [Bash](https://www.gnu.org/software/bash/) >= 4.3             | `bash`        | `bash`          | Running `pdfmt`                                 |
+| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Scanning (converts the scanned images)          |
+| [SANE](https://sane-project.org/)                             | `sane-utils`  | `sane-backends` | Scanning                                        |
+| [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF)              | `ocrmypdf`    | `ocrmypdf`      | OCR operations                                  |
+| [QPDF](https://qpdf.sourceforge.io/) >= 11                    | `qpdf`        | `qpdf`          | PDF page operations and annotations             |
+| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Annotations, stamps, OCR, `security`            |
+| [Poppler](https://poppler.freedesktop.org/)                   | `poppler-utils` | `poppler`     | Reading text (`ocr add`, `ocr exists`, `ocr show`) |
+
+Not every command requires every dependency. For example, SANE is only needed for the `scan` command and OCRmyPDF is only needed for `ocr add`. OCR in other languages than English needs the language data of Tesseract (e.g. `tesseract-ocr-deu` on Debian/Ubuntu, `tesseract-lang` with Homebrew).
+
+#### Linux
+
+On Debian/Ubuntu:
+
+```bash
+sudo apt install bash imagemagick sane-utils ocrmypdf qpdf jq poppler-utils
+```
+
+Other Linux distributions may use different package names.
+
+#### macOS
+
+Using Homebrew:
+
+```bash
+brew install bash imagemagick sane-backends ocrmypdf qpdf jq poppler
+```
+
+macOS ships with Bash 3.2, which is too old for `pdfmt`. Make sure a newer Bash version is available.
+
+---
+
+### Install pre-built binary from GitHub
+
+Download the latest release binary directly via terminal:
+
+```bash
+# Download the latest binary and its checksum
+curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt
+curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt.sha256
+
+# Verify the download (prints "pdfmt: OK"; on macOS use: shasum -a 256 -c pdfmt.sha256)
+sha256sum -c pdfmt.sha256
+
+# Make it executable
+chmod +x pdfmt
+
+# Move it to your PATH (e.g., /usr/local/bin or ~/.local/bin)
+sudo mv pdfmt /usr/local/bin/
+```
+Alternatively, visit the [Releases Page](https://github.com/eifelcode/pdfmt/releases) to manually download the `pdfmt` file (and `pdfmt.sha256`) for a specific version.
+
+### Install from source
+
+Clone the repository and use the included Makefile to build and install `pdfmt` into `/usr/local/bin`:
+
+```bash
+make
+sudo make install
+```
+
+### Bash completion
+
+`make install` installs the completion for commands, options and PDF files. If you downloaded the binary, you can add it yourself (it needs the package `bash-completion`):
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions
+curl -fsSL https://raw.githubusercontent.com/eifelcode/pdfmt/main/completions/pdfmt.bash -o ~/.local/share/bash-completion/completions/pdfmt
+```
+
+The completion is for Bash. It becomes active in a new shell.
+
+---
+
 ## Get started
 
-Once `pdfmt` is installed, you can immediately start working with your PDFs.
+No configuration needed, you can immediately start working with your PDFs.
 
 ### Merge documents
 
@@ -98,12 +195,6 @@ pdfmt security set document.pdf locked.pdf print,copy --ask
 
 ```bash
 pdfmt sort reverse document.pdf reversed.pdf
-```
-
-### Add a stamp
-
-```bash
-pdfmt stamp text invoice.pdf "Paid on 2026-08-28" invoice-paid.pdf
 ```
 
 And when you need something more complex, combine these commands into a workflow.
@@ -347,42 +438,6 @@ chmod +x ~/.local/share/pdfmt/workflows/$WORKFLOW_NAME
 
 ## What can pdfmt do?
 
-`pdfmt` currently provides commands for:
-
-| Task               | Examples                                                         |
-|--------------------|------------------------------------------------------------------|
-| **Annotate**       | List, show and remove annotations                                |
-| **Extract pages**  | Extract even pages, odd pages, or arbitrary ranges               |
-| **Merge PDFs**     | Merge documents, interleave duplex scans, insert documents       |
-| **OCR PDFs**       | Execute OCR operations on PDF files                              |
-| **Remove pages**   | Remove even pages, odd pages, or arbitrary ranges                |
-| **Rotate pages**   | Rotate all pages, even pages, odd pages, or arbitrary ranges     |
-| **Scan documents** | Scan using an ADF or flatbed scanner                             |
-| **Secure PDFs**    | Show, set and remove passwords and permissions                   |
-| **Sort pages**     | Reverse, shuffle, swap, move and handle duplex page orders       |
-| **Split PDFs**     | Split into individual pages, fixed-size chunks, or custom ranges |
-| **Stamp PDFs**     | Add custom text stamps                                           |
-| **Automate tasks** | Create reusable shell-based workflows                            |
-
-For detailed command usage, run:
-
-```bash
-pdfmt <command> help
-```
-
-For example:
-
-```bash
-pdfmt split help
-pdfmt merge help
-pdfmt scan help
-pdfmt workflow help
-```
-
----
-
-### Command Overview
-
 Below is a quick overview of all available commands. To get detailed usage instructions for a specific command, simply run `pdfmt <command> help`.
 
 | Category       | Command             | Description                                                        |
@@ -441,76 +496,13 @@ Below is a quick overview of all available commands. To get detailed usage instr
 
 ---
 
-## Installation
+## Good to know
 
-### Requirements
-
-`pdfmt` requires **Bash 4.3 or newer**.
-
-The required runtime tools are:
-
-| Program                                                       | Linux         | macOS           | Used for                                        |
-|---------------------------------------------------------------|---------------|-----------------|-------------------------------------------------|
-| [Bash](https://www.gnu.org/software/bash/) >= 4.3             | `bash`        | `bash`          | Running `pdfmt`                                 |
-| [ImageMagick](https://imagemagick.org/)                       | `imagemagick` | `imagemagick`   | Scanning (converts the scanned images)          |
-| [SANE](https://sane-project.org/)                             | `sane-utils`  | `sane-backends` | Scanning                                        |
-| [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF)              | `ocrmypdf`    | `ocrmypdf`      | OCR operations                                  |
-| [QPDF](https://qpdf.sourceforge.io/) >= 11                    | `qpdf`        | `qpdf`          | PDF page operations and annotations             |
-| [jq](https://jqlang.org/)                                     | `jq`          | `jq`            | Annotations, stamps, OCR, `security`            |
-| [Poppler](https://poppler.freedesktop.org/)                   | `poppler-utils` | `poppler`     | Reading text (`ocr add`, `ocr exists`, `ocr show`) |
-
-Not every command requires every dependency. For example, SANE is only needed for the `scan` command and OCRmyPDF is only needed for `ocr add`. OCR in other languages than English needs the language data of Tesseract (e.g. `tesseract-ocr-deu` on Debian/Ubuntu, `tesseract-lang` with Homebrew).
-
-#### Linux
-
-On Debian/Ubuntu:
-
-```bash
-sudo apt install bash imagemagick sane-utils ocrmypdf qpdf jq poppler-utils
-```
-
-Other Linux distributions may use different package names.
-
-#### macOS
-
-Using Homebrew:
-
-```bash
-brew install bash imagemagick sane-backends ocrmypdf qpdf jq poppler
-```
-
-macOS ships with Bash 3.2, which is too old for `pdfmt`. Make sure a newer Bash version is available.
-
----
-
-### Install pre-built binary from GitHub
-
-Download the latest release binary directly via terminal:
-
-```bash
-# Download the latest binary and its checksum
-curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt
-curl -fsSLO https://github.com/eifelcode/pdfmt/releases/latest/download/pdfmt.sha256
-
-# Verify the download (prints "pdfmt: OK"; on macOS use: shasum -a 256 -c pdfmt.sha256)
-sha256sum -c pdfmt.sha256
-
-# Make it executable
-chmod +x pdfmt
-
-# Move it to your PATH (e.g., /usr/local/bin or ~/.local/bin)
-sudo mv pdfmt /usr/local/bin/
-```
-Alternatively, visit the [Releases Page](https://github.com/eifelcode/pdfmt/releases) to manually download the `pdfmt` file (and `pdfmt.sha256`) for a specific version.
-
-### Install from source
-
-Clone the repository and use the included Makefile to build and install `pdfmt` into `/usr/local/bin`:
-
-```bash
-make
-make install
-```
+* **Your input files are not modified.** Commands write a new file and refuse to overwrite existing ones, unless you pass `--force`.
+* **Digital signatures do not survive.** A signature covers the exact content of a file, so a document that was merged, split, stamped or changed in any other way is no longer validly signed. Keep the signed original.
+* **`ocr remove` only knows its own kind of text layer**: the one of OCRmyPDF and Tesseract. Text layers of other programs (e.g. Acrobat or the firmware of a scanner) are not removed.
+* **OCR first, stamp second.** A stamped page contains text, and `ocr add` skips pages that already contain text.
+* **Stamps support Latin characters** (Windows-1252). Cyrillic, Greek or Chinese text is rejected.
 
 ---
 
@@ -712,19 +704,13 @@ ocr.plugin=ocrmypdf_rapidocr
 
 ---
 
-## A command-line tool that stays out of your way
+## Why I built this
 
-`pdfmt` is designed around a simple idea:
+When I took over the paperwork for my aging parents, I was facing a mountain of old documents and a Brother scanner with a document feeder that is quite fast, but only scans one side. Being happily frugal, I wasn't going to buy a duplex scanner while the one I had worked perfectly fine.
 
-> **Small PDF operations should be easy to combine.**
+But sorting mixed stacks of single- and double-sided pages in GUI tools, clicking through menus and dragging pages around in previews, became a massive time sink. So I wrote a few small scripts to do the dirty work. Over time they grew into `pdfmt`: a lightweight and transparent command-line tool, without heavy frameworks or bloat.
 
-Use one command when one command is enough.
-
-Use several commands when you need to process a document.
-
-And when you find yourself typing the same sequence again and again, turn it into a workflow.
-
-Because `pdfmt` is a command-line tool, it can also be used from shell scripts, cron jobs, automation and other command-line workflows.
+It has handled thousands of documents since then and saved me weeks of time. If you are stuck in a similar paper hell, I hope it does the same for you.
 
 ---
 
